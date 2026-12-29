@@ -321,7 +321,9 @@ function abreEnlace() {
 
 const GUARDADO = 'cambio-de-idioma';
 document.querySelector('.idiomas').addEventListener('click', (e) => {
-  if (!e.target.closest('a')) return;
+  const a = e.target.closest('a');
+  if (!a) return;
+  try { localStorage.setItem('idioma', a.lang.toLowerCase()); } catch { /* sin permiso para guardar */ }
   escrito[tipo] = valores();
   try { sessionStorage.setItem(GUARDADO, JSON.stringify({ tipo, escrito, estilo, logo })); } catch { /* no cabe o no se permite: se empieza de nuevo */ }
 });

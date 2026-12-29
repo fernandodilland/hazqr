@@ -22,7 +22,7 @@ ${lista.map(([c, l]) => `          <li><a href="${aDonde(c)}" lang="${c}" hrefla
       </details>
     </nav>`;
 
-export const alternas = (aDonde, codigos) => [...codigos.map((c) => [c, c]), ['x-default', 'en']]
+export const alternas = (aDonde, codigos, general) => [...codigos.map((c) => [c, c]), ['x-default', general]]
   .map(([h, c]) => `  <link rel="alternate" hreflang="${h}" href="${SITIO}${aDonde(c)}">`).join('\n');
 
 export const MCP_CONFIG = `${JSON.stringify({ mcpServers: { hazqr: { command: 'npx', args: ['-y', `${SITIO}/mcp.tgz`] } } }, null, 2)}\n`;
@@ -51,12 +51,12 @@ ${fuera.map(([n, u]) => `      <a href="${escapa(u)}" rel="nofollow">${n}</a>`).
   </footer>`;
 }
 
-export const cabeza = ({ idioma, titulo, descripcion, donde, md, alternos, propia, guion, mas = '' }) => `<!doctype html>
+export const cabeza = ({ idioma, titulo, descripcion, donde, md, alternos, propia, guion, antes = '', mas = '' }) => `<!doctype html>
 <html lang="${idioma}"${IDIOMAS[idioma].rtl ? ' dir="rtl"' : ''}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${escapa(titulo)}</title>
+${antes}  <title>${escapa(titulo)}</title>
   <meta name="description" content="${escapa(descripcion)}">
   <link rel="canonical" href="${SITIO}${donde}">
 ${alternos}
@@ -95,7 +95,7 @@ export function pagina(idioma, t, md) {
   const paraApp = Object.fromEntries(Object.entries(t).filter(([k]) => !SOLO_HTML.test(k)));
   const color = (id, texto, mas = '') => `<div class="color"${mas}><input type="color" id="e-${id}" data-estilo="${id}"><label for="e-${id}">${texto}</label></div>`;
   const casilla = (id, texto) => `<div class="casilla"><input type="checkbox" id="e-${id}" data-estilo="${id}"><label for="e-${id}">${texto}</label></div>`;
-  return `${cabeza({ idioma, titulo: t.titulo, descripcion: t.descripcion, donde, md: `${donde}index.md`, alternos: alternas(ruta, Object.keys(IDIOMAS)), propia: IDIOMAS[idioma].propia, guion: 'app', mas: `  <script type="application/ld+json">${enScript(datos)}</script>\n` })}
+  return `${cabeza({ idioma, titulo: t.titulo, descripcion: t.descripcion, donde, md: `${donde}index.md`, alternos: alternas(ruta, Object.keys(IDIOMAS), 'es'), propia: IDIOMAS[idioma].propia, guion: 'app', antes: idioma === 'es' ? '  <script src="/js/deteccion.js"></script>\n' : '', mas: `  <script type="application/ld+json">${enScript(datos)}</script>\n` })}
 <body>
   <header class="encabezado">
     <div>

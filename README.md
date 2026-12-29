@@ -9,7 +9,7 @@ Generador gratuito de códigos QR: **https://qr.fernandodilland.com**
 ## Qué hace
 
 - **10 tipos de contenido:** enlace, texto, Wi-Fi, contacto, WhatsApp, teléfono, SMS, correo, ubicación y evento.
-- **42 idiomas:** al cambiar de idioma se conserva lo que ya escribiste.
+- **42 idiomas:** la portada abre en el idioma del navegador, y al cambiar de idioma se conserva lo que ya escribiste.
 - **Aspecto:** 7 estilos de puntos, 3 de esquinas, colores, degradado, fondo transparente y logo al centro.
 - **Comprobación:** después de dibujar cada código, la página lo lee para confirmar que funciona, y avisa si los colores contrastan poco.
 - **Salida:** PNG y SVG a la medida que pidas (px, mm, cm, m o pulgadas), copiar la imagen o copiar un enlace que abre el mismo diseño (sin el logo).
@@ -37,6 +37,7 @@ Las pruebas usan la página en Chrome, en los 42 idiomas, descargan los códigos
 | `src/estilo.js` | Estilos, contraste y opciones de la librería |
 | `src/medidas.js` | Unidades, resolución y medida física del PNG |
 | `src/app.js`, `src/comun.js` | La página; el selector de idioma y el pie |
+| `src/deteccion.js` | Abre la portada en el idioma del navegador |
 | `src/api.js`, `src/mcp.js` | La API y el servidor MCP |
 | `src/idiomas.js`, `src/idiomas/` | Lista de idiomas y sus textos |
 | `scripts/genera.mjs` | Genera `public/` |

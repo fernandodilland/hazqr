@@ -34,7 +34,7 @@ before(async () => {
 after(async () => { await navegador?.close(); servidor.close(); });
 
 async function abre(opciones = {}) {
-  const contexto = await navegador.newContext({ acceptDownloads: true, ...opciones });
+  const contexto = await navegador.newContext({ acceptDownloads: true, locale: 'es-MX', ...opciones });
   const p = await contexto.newPage();
   p.fallas = []; p.pedidos = [];
   p.on('console', (m) => { if (['error', 'warning'].includes(m.type())) p.fallas.push(m.text()); });
@@ -260,6 +260,40 @@ for (let i = 0; i < 6; i++) test(`idiomas ${i + 1} de 6: sin errores, sin desbor
     assert.ok(await p.evaluate(() => { const r = document.querySelector('.idiomas ul').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }), `${c}: la lista cabe`);
     assert.deepEqual(p.fallas, [], c);
     await p.context().close();
+  }
+});
+
+test('la portada abre en el idioma del navegador', { timeout: 60000 }, async () => {
+  await Promise.all(Object.entries({
+    'es-AR': '/', 'en-GB': '/en/', 'pt-PT': '/pt-br/', 'nb-NO': '/no/', 'zh-TW': '/zh-hant/', 'zh-CN': '/zh-hans/', 'he-IL': '/he/', 'fil-PH': '/fil/', 'sw-KE': '/',
+  }).map(async ([locale, va]) => {
+    const p = await abre({ locale });
+    await p.goto(origen, { waitUntil: 'networkidle' });
+    assert.equal(new URL(p.url()).pathname, va, locale);
+    assert.deepEqual(p.fallas, []);
+    await p.context().close();
+  }));
+  // Lo elegido a mano manda; un diseño compartido y los buscadores se quedan donde están
+  const p = await abre({ locale: 'fr-FR' });
+  await p.goto(origen);
+  await p.waitForURL('**/fr/');
+  await p.click('.idiomas summary');
+  await p.click('.idiomas a[lang=es]');
+  await p.waitForFunction(() => document.documentElement.lang === 'es' && document.querySelector('#tipos button'));
+  await p.goto(origen, { waitUntil: 'networkidle' });
+  assert.equal(new URL(p.url()).pathname, '/');
+  await p.goto(`${origen}/de/`);
+  await p.click('.idiomas summary');
+  await p.click('.idiomas a[lang=ja]');
+  await p.waitForURL('**/ja/');
+  await p.goto(origen);
+  await p.waitForURL('**/ja/');
+  await p.context().close();
+  for (const [ruta, mas] of [['/#url&url=a.mx', {}], ['/', { userAgent: 'Mozilla/5.0 (compatible; Googlebot/2.1)' }], ['/ko/', {}]]) {
+    const q = await abre({ locale: 'fr-FR', ...mas });
+    await q.goto(origen + ruta, { waitUntil: 'networkidle' });
+    assert.equal(new URL(q.url()).pathname, ruta.split('#')[0]);
+    await q.context().close();
   }
 });
 

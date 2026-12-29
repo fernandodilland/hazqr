@@ -54,7 +54,7 @@ function paginaApi(idioma, t) {
   const { titulo, descripcion, md } = API[idioma];
   const [, h1, lema, resto] = md.match(/^# (.+)\n\n> (.+)\n\n([\s\S]+)$/);
   const donde = rutaApi(idioma);
-  return `${cabeza({ idioma, titulo, descripcion, donde, md: `${donde}index.md`, alternos: alternas(rutaApi, Object.keys(API)), propia: true, guion: 'comun' })}
+  return `${cabeza({ idioma, titulo, descripcion, donde, md: `${donde}index.md`, alternos: alternas(rutaApi, Object.keys(API), 'en'), propia: true, guion: 'comun' })}
 <body>
   <header class="encabezado">
     <div>
@@ -96,12 +96,14 @@ export async function genera() {
   f['api/v1/schema.json'] = `${JSON.stringify(schema, null, 2)}\n`;
 
   const comun = { bundle: true, format: 'esm', minify: true, target: 'es2022', write: false, legalComments: 'none', absWorkingDir: RAIZ, outdir: 'x' };
-  const [pagina_, api, mcp] = await Promise.all([
+  const [pagina_, deteccion, api, mcp] = await Promise.all([
     build({ ...comun, entryPoints: ['src/app.js', 'src/comun.js'], splitting: true, chunkNames: 'parte-[hash]' }),
+    build({ ...comun, entryPoints: ['src/deteccion.js'], format: 'iife', define: { __CODIGOS__: JSON.stringify(Object.keys(IDIOMAS).map((c) => c.toLowerCase())) } }),
     build({ ...comun, entryPoints: { hazqr: 'src/api.js' }, conditions: ['browser'] }),
     build({ ...comun, entryPoints: ['src/mcp.js'], platform: 'node', target: 'node18', external: ['./hazqr.js'], define: { __VERSION__: JSON.stringify(version) } }),
   ]);
   for (const o of pagina_.outputFiles) f[`js/${o.path.split(/[\\/]/).pop()}`] = o.text;
+  f['js/deteccion.js'] = deteccion.outputFiles[0].text;
   f['api/v1/hazqr.js'] = `/*! HazQR ${version} | MIT | ${SITIO}/licencias.txt */\n${api.outputFiles[0].text}`;
   f['mcp.tgz'] = gzipSync(tar([
     ['package.json', `${JSON.stringify({ name: 'hazqr', version, description: 'Free QR codes, drawn on your own computer: JavaScript module and MCP server', type: 'module', license, author, homepage: `${SITIO}/en/api/`, repository: 'github:fernandodilland/hazqr', exports: './hazqr.js', bin: { hazqr: 'mcp.js' }, engines: { node: '>=18' } }, null, 2)}\n`, '0000644'],
