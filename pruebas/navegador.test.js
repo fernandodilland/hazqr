@@ -27,7 +27,7 @@ before(async () => {
   }).listen(0, '127.0.0.1');
   await new Promise((s) => servidor.once('listening', s));
   origen = process.env.SITIO ?? `http://127.0.0.1:${servidor.address().port}`;
-  navegador = await chromium.launch({ channel: 'chrome', args: process.env.CHROME_ARGS?.split(' ') });
+  navegador = await chromium.launch({ channel: 'chrome', args: process.env.CHROME_ARGS?.split('|') });
 });
 after(async () => { await navegador?.close(); servidor.close(); });
 
