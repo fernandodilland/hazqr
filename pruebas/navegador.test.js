@@ -185,7 +185,7 @@ test('límites, enlace compartido y copiar', { timeout: 60000 }, async () => {
   await p.click('#compartir');
   await p.waitForFunction(() => document.getElementById('mensaje').textContent.startsWith('Enlace copiado'));
   const url = await p.evaluate(() => navigator.clipboard.readText());
-  assert.match(url, /#wifi&red=Mi%20red&clave=clave1234&seguridad=WPA&puntos=dot$/);
+  assert.match(url, /#wifi&red=Mi%20red&clave=clave1234&seguridad=WPA&puntos=dot&medida=300$/);
   await listo(p);
   await p.click('#copiar');
   await p.waitForFunction(() => document.getElementById('mensaje').textContent === 'Imagen copiada.');
@@ -197,6 +197,37 @@ test('límites, enlace compartido y copiar', { timeout: 60000 }, async () => {
   await pinta(p, { 'c-texto': 'corto' });
   await listo(p);
   assert.equal(await p.isDisabled('#bajar-png'), false);
+  assert.deepEqual(p.fallas, []);
+  await p.context().close();
+});
+
+test('la medida física queda en los archivos y el código se lee', { timeout: 60000 }, async () => {
+  const p = await abre();
+  await p.goto(origen);
+  const texto = 'https://ejemplo.com';
+  await pinta(p, { 'c-url': texto });
+  await listo(p);
+  assert.match(await p.textContent('#medida-info'), /1024 × 1024 px/);
+  // [unidad, medida, px del PNG, píxeles por metro, medida del SVG]
+  for (const [unidad, medida, px, porMetro, svg] of [['cm', '5', 591, 11820, '5cm'], ['mm', '30', 354, 11800, '30mm'], ['in', '2', 600, 11811, '2in'], ['m', '1.5', 4096, 2731, '150cm'], ['px', '800', 800, null, '800']]) {
+    await pinta(p, { 'e-unidad': unidad });
+    await pinta(p, { 'e-medida': medida });
+    await listo(p);
+    const a = await descarga(p, '#bajar-png');
+    assert.equal(a.nombre, `qr-enlace-${medida}${unidad}.png`);
+    assert.equal(a.datos.readUInt32BE(16), px);
+    const i = a.datos.indexOf('pHYs');
+    assert.equal(i > 0 ? a.datos.readUInt32BE(i + 4) : null, porMetro, unidad);
+    ambos(await lee(p, a.datos, 'image/png', 600), texto, `${medida} ${unidad}`);
+    const b = await descarga(p, '#bajar-svg');
+    assert.ok(b.datos.toString().includes(` width="${svg}" height="${svg}"`), unidad);
+    ambos(await lee(p, b.datos, 'image/svg+xml', 600), texto, `svg ${medida} ${unidad}`);
+  }
+  await pinta(p, { 'e-medida': '' });
+  assert.equal(await p.isDisabled('#bajar-png'), true);
+  assert.match(await p.textContent('#medida-info'), /mayor que cero/);
+  await pinta(p, { 'e-medida': '2.54', 'e-unidad': 'px' });
+  assert.match(await p.textContent('#medida-info'), /mínimo/);
   assert.deepEqual(p.fallas, []);
   await p.context().close();
 });

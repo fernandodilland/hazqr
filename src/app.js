@@ -1,6 +1,7 @@
 import { QRCodeStyling } from '@liquid-js/qr-code-styling';
 import { TIPOS, leerEnlace, escribirEnlace } from './contenido.js';
 import { PUNTOS, MARCOS, NIVELES, LISTOS, INICIAL, sanear, cambios, revisarColores, opciones } from './estilo.js';
+import { UNIDADES, medir, convertir, explicar, pngConMedida } from './medidas.js';
 
 const $ = (id) => document.getElementById(id);
 const crea = (etiqueta, props = {}, ...hijos) => {
@@ -14,6 +15,7 @@ let tipo = 'url';
 let estilo = { ...INICIAL };
 let logo = '';
 let actual = null; // { svg, texto } del código listo para descargar
+let cuadros = 33; // cuadritos por lado del código dibujado, con margen
 const escrito = {}; // lo capturado en cada tipo, para no perderlo al cambiar
 
 /* Formulario del contenido */
@@ -117,6 +119,8 @@ async function actualiza() {
   }
   const lienzo = await dibuja(svg, 720);
   if (mia !== vuelta) return; // ya hay un cambio más nuevo
+  cuadros = +svg.match(/viewBox="0 0 ([\d.]+)/)[1] / 10; // 10 por cuadrito, ver opciones()
+  pintaMedida();
   $('vista').getContext('2d').clearRect(0, 0, 720, 720);
   $('vista').getContext('2d').drawImage(lienzo, 0, 0);
   $('vista').classList.toggle('ejemplo', !texto);
@@ -137,7 +141,19 @@ async function actualiza() {
 let espera;
 const pronto = () => { clearTimeout(espera); espera = setTimeout(actualiza, 180); };
 
-const habilita = (si) => { for (const b of document.querySelectorAll('.acciones button')) b.disabled = !si; };
+let hayCodigo = false;
+function habilita(si) {
+  hayCodigo = si;
+  const sinMedida = !!medir(estilo.medida, estilo.unidad).error;
+  for (const b of document.querySelectorAll('.acciones button')) b.disabled = !si || (sinMedida && b.id !== 'compartir');
+}
+
+function pintaMedida() {
+  const { grave, texto } = explicar(medir(estilo.medida, estilo.unidad), cuadros);
+  $('medida-info').textContent = texto;
+  $('medida-info').classList.toggle('grave', grave);
+  habilita(hayCodigo);
+}
 
 /* Aspecto */
 
@@ -152,13 +168,15 @@ function pintaEstilo() {
   $('caja-esquinas').hidden = !estilo.esquinas;
   $('e-fondo').disabled = !!estilo.transparente;
   $('logo-valor').textContent = `${estilo.logo} %`;
+  pintaMedida();
 }
 
-for (const [id, lista] of [['puntos', PUNTOS], ['marco', MARCOS], ['nivel', NIVELES]]) {
+for (const [id, lista] of [['puntos', PUNTOS], ['marco', MARCOS], ['nivel', NIVELES], ['unidad', UNIDADES]]) {
   $(`e-${id}`).append(...lista.map(([v, t]) => crea('option', { value: v, textContent: t })));
 }
 for (const c of controles()) {
   c.addEventListener('input', () => {
+    if (c === $('e-unidad')) estilo.medida = convertir(estilo.medida, estilo.unidad, c.value);
     estilo[c.dataset.estilo] = c.type === 'checkbox' ? (c.checked ? '1' : '') : c.value;
     pintaEstilo();
     pronto();
@@ -171,7 +189,7 @@ for (const [nombre, receta] of Object.entries(LISTOS)) {
   muestra.style.background = degradado ? `linear-gradient(135deg, ${color}, ${color2})` : color;
   boton.prepend(muestra);
   boton.addEventListener('click', () => {
-    estilo = { ...INICIAL, ...receta, nivel: estilo.nivel, logo: estilo.logo };
+    estilo = { ...INICIAL, ...receta, nivel: estilo.nivel, logo: estilo.logo, medida: estilo.medida, unidad: estilo.unidad };
     pintaEstilo();
     pronto();
   });
@@ -219,11 +237,15 @@ function avisa(texto) {
   borraMensaje = setTimeout(() => { $('mensaje').textContent = ''; }, 4000);
 }
 const aBlob = (lienzo) => new Promise((si, no) => lienzo.toBlob((b) => (b ? si(b) : no(new Error('sin imagen'))), 'image/png'));
-const png = async () => aBlob(await dibuja(actual.svg, +$('tamano').value));
+const png = async () => {
+  const m = medir(estilo.medida, estilo.unidad);
+  const blob = await aBlob(await dibuja(actual.svg, m.px));
+  return new Blob([pngConMedida(new Uint8Array(await blob.arrayBuffer()), m)], { type: 'image/png' });
+};
 
 function guarda(blob, extension) {
   const url = URL.createObjectURL(blob);
-  const a = crea('a', { href: url, download: `qr-${TIPOS[tipo].nombre.toLowerCase()}.${extension}` });
+  const a = crea('a', { href: url, download: `qr-${TIPOS[tipo].nombre.toLowerCase()}-${estilo.medida}${estilo.unidad}.${extension}` });
   document.body.append(a);
   a.click();
   a.remove();
@@ -231,7 +253,7 @@ function guarda(blob, extension) {
 }
 $('bajar-png').addEventListener('click', async () => guarda(await png(), 'png'));
 $('bajar-svg').addEventListener('click', () => {
-  const lado = +$('tamano').value;
+  const lado = medir(estilo.medida, estilo.unidad).svg;
   guarda(new Blob([actual.svg.replace(/<svg([^>]*?)>/, (todo, a) => `<svg${a.replace(/\s(width|height)="[^"]*"/g, '')} width="${lado}" height="${lado}">`)], { type: 'image/svg+xml' }), 'svg');
 });
 $('copiar').addEventListener('click', async () => {

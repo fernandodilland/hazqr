@@ -11,7 +11,7 @@ Generador gratuito de códigos QR: **https://qr.fernandodilland.com**
 - **10 tipos de contenido:** enlace, texto, Wi-Fi, contacto, WhatsApp, teléfono, SMS, correo, ubicación y evento.
 - **Aspecto:** 7 estilos de puntos, 3 de esquinas, colores, degradado, fondo transparente y logo al centro.
 - **Comprobación:** después de dibujar cada código, la página lo lee para confirmar que funciona, y avisa si los colores contrastan poco.
-- **Salida:** PNG de 512 a 4096 px, SVG, copiar la imagen o copiar un enlace que abre el mismo diseño (sin el logo).
+- **Salida:** PNG y SVG a la medida que pidas (px, mm, cm, m o pulgadas), copiar la imagen o copiar un enlace que abre el mismo diseño (sin el logo).
 - **Privado:** lo que escribes no sale del navegador. No hay servidor, cookies ni recursos externos, y la política de seguridad de la página impide que su código haga conexiones.
 
 Los códigos llevan el contenido escrito dentro: no caducan ni dependen de este sitio.
@@ -30,6 +30,7 @@ npm test        # necesita Google Chrome
 |---|---|
 | `src/contenido.js` | Tipos de código: campos y texto que llevan dentro |
 | `src/estilo.js` | Estilos, contraste y opciones de la librería |
+| `src/medidas.js` | Unidades, resolución y medida física del PNG |
 | `src/app.js` | La página |
 | `public/_headers` | Cabeceras de seguridad |
 

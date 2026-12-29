@@ -168,6 +168,7 @@ export function leerEnlace(hash) {
     tipo = 'maps';
     if (datos[1] && datos[2]) datos[1] = `${datos[1]}, ${datos[2]}`;
   }
+  if (/^\d+x\d+$/.test(datos.s ?? '')) datos.medida ??= String(parseInt(datos.s, 10));
   if (!Object.hasOwn(TIPOS, tipo)) return null;
   const valores = {};
   (ANTERIORES[tipo] ?? []).forEach((id, i) => { if (datos[i + 1]) valores[id] = datos[i + 1]; });

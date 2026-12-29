@@ -52,15 +52,12 @@
         <button id="copiar" type="button">Copiar imagen</button>
         <button id="compartir" type="button">Copiar enlace</button>
       </div>
-      <div class="campo en-linea">
-        <label for="tamano">Tamaño</label>
-        <select id="tamano">
-          <option value="512">512 px, pantalla</option>
-          <option value="1024" selected>1024 px, recomendado</option>
-          <option value="2048">2048 px, impresión</option>
-          <option value="4096">4096 px, gran formato</option>
-        </select>
-      </div>
+      <fieldset class="medida">
+        <legend>Medida de cada lado</legend>
+        <input type="number" id="e-medida" data-estilo="medida" min="0" step="any" inputmode="decimal" aria-label="Medida" aria-describedby="medida-info">
+        <select id="e-unidad" data-estilo="unidad" aria-label="Unidad"></select>
+      </fieldset>
+      <p id="medida-info" class="ayuda" role="status"></p>
       <p id="mensaje" class="nota" role="status"></p>
     </section>
 

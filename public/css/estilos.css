@@ -72,7 +72,9 @@ input[type="color"]:disabled { opacity: .35; }
 .estado.bien { color: var(--bien); } .estado.mal { color: var(--mal); }
 .acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .acciones button { padding-inline: 8px; }
-.en-linea { grid-template-columns: auto 1fr; align-items: center; gap: 12px; }
+.medida { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.medida legend { padding: 0 0 6px; font-weight: 500; }
+.ayuda.grave { color: var(--mal); }
 
 footer { max-width: 1120px; margin: 0 auto; padding: 40px 24px 48px; color: var(--suave); font-size: .9rem; display: grid; gap: 6px; }
 

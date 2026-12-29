@@ -1,4 +1,6 @@
 // Aspecto del código y revisión de contraste.
+import { UNIDADES } from './medidas.js';
+
 // Solo figuras que leen ZXing y jsQR: con centros de estrella, corazón o diamante, marcos de hoja,
 // puntos de diamante o marco y centro de distinta forma, jsQR falla (ver pruebas/).
 
@@ -9,7 +11,7 @@ export const NIVELES = [['', 'Automática'], ['L', 'Baja (7 %)'], ['M', 'Media (
 export const INICIAL = {
   puntos: 'square', marco: 'square', nivel: '',
   color: '#1f1a17', degradado: '', color2: '#b95c40', esquinas: '', colorEsquinas: '#b95c40',
-  fondo: '#ffffff', transparente: '', logo: '25',
+  fondo: '#ffffff', transparente: '', logo: '25', medida: '1024', unidad: 'px',
 };
 
 export const LISTOS = {
@@ -21,7 +23,7 @@ export const LISTOS = {
 };
 
 const esColor = (v) => /^#[\da-f]{6}$/i.test(v ?? '');
-const OPCIONES = { puntos: PUNTOS, marco: MARCOS, nivel: NIVELES };
+const OPCIONES = { puntos: PUNTOS, marco: MARCOS, nivel: NIVELES, unidad: UNIDADES };
 
 /** Se queda solo con valores válidos (el enlace compartido lo pudo escribir cualquiera). */
 export function sanear(datos) {
@@ -32,6 +34,7 @@ export function sanear(datos) {
     if (OPCIONES[k]) { if (OPCIONES[k].some(([o]) => o === v)) e[k] = v; }
     else if (INICIAL[k].startsWith('#')) { if (esColor(v)) e[k] = v.toLowerCase(); }
     else if (k === 'logo') { if (+v >= 15 && +v <= 35) e[k] = String(+v); }
+    else if (k === 'medida') { if (+v > 0) e[k] = String(+v); }
     else e[k] = v ? '1' : '';
   }
   return e;
