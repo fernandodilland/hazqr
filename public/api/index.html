@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>API gratuita de códigos QR, sin llave ni límites</title>
+  <meta name="description" content="Crea códigos QR desde tu programa, un enlace o un asistente de IA. Sin llave, sin registro y sin servidor: el código se dibuja en tu equipo.">
+  <link rel="canonical" href="https://qr.fernandodilland.com/api/">
+  <link rel="alternate" hreflang="es" href="https://qr.fernandodilland.com/api/">
+  <link rel="alternate" hreflang="en" href="https://qr.fernandodilland.com/en/api/">
+  <link rel="alternate" hreflang="x-default" href="https://qr.fernandodilland.com/en/api/">
+  <link rel="alternate" type="text/markdown" href="/api/index.md">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#ffffff">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_MX">
+  <meta property="og:url" content="https://qr.fernandodilland.com/api/">
+  <meta property="og:site_name" content="HazQR">
+  <meta property="og:title" content="API gratuita de códigos QR, sin llave ni límites">
+  <meta property="og:description" content="Crea códigos QR desde tu programa, un enlace o un asistente de IA. Sin llave, sin registro y sin servidor: el código se dibuja en tu equipo.">
+  <meta property="og:image" content="https://qr.fernandodilland.com/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@fernandodilland">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fuentes/instrument-serif.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fuentes/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/estilos.css">
+  <script type="module" src="/js/comun.js"></script>
+</head>
+<body>
+  <header class="encabezado">
+    <div>
+      <p><a href="/">Haz tu código QR</a></p>
+      <h1>API gratuita de códigos QR</h1>
+      <p>Sin llave, sin registro y sin límite de uso. El código se dibuja en el equipo de quien lo usa: tus datos no pasan por ningún servidor.</p>
+    </div>
+    <nav class="cambia" aria-label="Cambiar idioma">
+      <details class="idiomas">
+        <summary title="Cambiar idioma"><img src="/banderas/mx.svg" width="20" height="20" alt=""><span class="oculto">Idioma: </span><span>Español</span></summary>
+        <ul>
+          <li><a href="/en/api/" lang="en" hreflang="en"><img src="/banderas/us.svg" width="20" height="20" alt="" loading="lazy" decoding="async"><span>English</span></a></li>
+          <li><a href="/api/" lang="es" hreflang="es" aria-current="true"><img src="/banderas/mx.svg" width="20" height="20" alt="" loading="lazy" decoding="async"><span>Español</span></a></li>
+        </ul>
+      </details>
+    </nav>
+  </header>
+  <main class="texto">
+<p>Hay tres formas de usarla: con un enlace, desde JavaScript o desde un asistente de IA. Los nombres van en inglés en las tres.</p>
+<h2>Con un enlace</h2>
+<p>Abre la página con el diseño ya hecho, listo para descargar en PNG o SVG. Después de <code>#</code> va el tipo y luego cada dato, separados con <code>&amp;</code>. Los acentos, espacios y símbolos se escriben como en cualquier dirección web (<code>%20</code> es un espacio).</p>
+<pre tabindex="0"><code>https://qr.fernandodilland.com/en/#wifi&amp;ssid=Cafe&amp;password=hello1234&amp;style=ocean</code></pre>
+<p>Para abrirla en español, quita <code>/en</code>. Lo que va después de <code>#</code> no se manda al servidor, pero quien tenga el enlace puede leerlo, incluida una contraseña de Wi-Fi.</p>
+<h2>Desde JavaScript</h2>
+<p>En una página web, importa el módulo:</p>
+<pre tabindex="0"><code>import { svg, png, link } from 'https://qr.fernandodilland.com/api/v1/hazqr.js';
+
+const code = await svg({ type: 'wifi', ssid: 'Cafe', password: 'hello1234', style: 'ocean', size: 5, unit: 'cm' });
+document.querySelector('#qr').innerHTML = code;</code></pre>
+<p>En Node, instala el paquete:</p>
+<pre tabindex="0"><code>npm install https://qr.fernandodilland.com/mcp.tgz</code></pre>
+<pre tabindex="0"><code>import { writeFile } from 'node:fs/promises';
+import { svg } from 'hazqr';
+
+await writeFile('qr.svg', await svg({ url: 'https://example.com', dots: 'rounded' }));</code></pre>
+<p>Funciones, todas con las mismas opciones:</p>
+<ul>
+<li><code>svg(opciones)</code>: el código en SVG, como texto.</li>
+<li><code>png(opciones)</code>: el código en PNG, como Blob. Solo en el navegador.</li>
+<li><code>link(opciones, { language: 'es' })</code>: el enlace que abre ese diseño en la página.</li>
+<li><code>content(opciones)</code>: el texto que lleva dentro el código.</li>
+<li><code>warnings(opciones)</code>: avisos si los colores harían difícil leerlo.</li>
+</ul>
+<p>Si algo falta o está mal escrito, lanzan un error que dice qué corregir.</p>
+<h2>Desde un asistente de IA</h2>
+<p>Es un servidor MCP que funciona sin conexión después de instalarse. Necesita Node 18 o más nuevo. Agrega esto a la configuración de tu asistente:</p>
+<pre tabindex="0"><code>{
+  &quot;mcpServers&quot;: {
+    &quot;hazqr&quot;: {
+      &quot;command&quot;: &quot;npx&quot;,
+      &quot;args&quot;: [
+        &quot;-y&quot;,
+        &quot;https://qr.fernandodilland.com/mcp.tgz&quot;
+      ]
+    }
+  }
+}</code></pre>
+<p>Tiene dos herramientas: <code>create_qr</code> guarda el código en SVG y <code>qr_link</code> da el enlace para abrirlo en la página.</p>
+<h2>Tipos de contenido</h2>
+<p><code>type</code> dice qué lleva el código. Si no se pone, es <code>url</code>.</p>
+<div class="desliza" tabindex="0"><table>
+<thead><tr><th scope="col">type</th><th scope="col">Indispensable</th><th scope="col">Opcional</th></tr></thead>
+<tbody>
+<tr><td><code>url</code></td><td><code>url</code></td><td></td></tr>
+<tr><td><code>text</code></td><td><code>text</code></td><td></td></tr>
+<tr><td><code>wifi</code></td><td><code>ssid</code></td><td><code>password</code>, <code>security</code>, <code>hidden</code></td></tr>
+<tr><td><code>contact</code></td><td><code>first_name</code></td><td><code>last_name</code>, <code>phone</code>, <code>email</code>, <code>company</code>, <code>job_title</code>, <code>website</code></td></tr>
+<tr><td><code>whatsapp</code></td><td><code>phone</code></td><td><code>message</code></td></tr>
+<tr><td><code>phone</code></td><td><code>phone</code></td><td></td></tr>
+<tr><td><code>sms</code></td><td><code>phone</code></td><td><code>message</code></td></tr>
+<tr><td><code>email</code></td><td><code>email</code></td><td><code>subject</code>, <code>message</code></td></tr>
+<tr><td><code>maps</code></td><td><code>location</code></td><td></td></tr>
+<tr><td><code>event</code></td><td><code>title</code>, <code>start</code></td><td><code>end</code>, <code>location</code>, <code>notes</code></td></tr>
+</tbody>
+</table></div>
+<ul>
+<li><code>phone</code> en <code>whatsapp</code> lleva la lada del país: <code>+52 81 1234 5678</code>.</li>
+<li><code>security</code> es <code>WPA</code> (también para WPA2 y WPA3), <code>WEP</code> o <code>none</code>. <code>hidden</code> es <code>true</code> si la red está oculta.</li>
+<li><code>start</code> y <code>end</code> van en hora local: <code>2027-01-05T10:00</code>.</li>
+</ul>
+<h2>Aspecto</h2>
+<div class="desliza" tabindex="0"><table>
+<thead><tr><th scope="col">Opción</th><th scope="col">Valores</th><th scope="col">Notas</th></tr></thead>
+<tbody>
+<tr><td><code>style</code></td><td><code>classic</code>, <code>terracotta</code>, <code>ocean</code>, <code>forest</code>, <code>grape</code></td><td>Estilo listo; las demás opciones lo ajustan</td></tr>
+<tr><td><code>dots</code></td><td><code>square</code>, <code>rounded</code>, <code>extra-rounded</code>, <code>dot</code>, <code>classy</code>, <code>classy-rounded</code>, <code>vertical-line</code></td><td>Forma de los puntos. Inicial: <code>square</code></td></tr>
+<tr><td><code>corners</code></td><td><code>square</code>, <code>extra-rounded</code>, <code>dot</code></td><td>Forma de las esquinas. Inicial: <code>square</code></td></tr>
+<tr><td><code>color</code></td><td><code>#rrggbb</code></td><td>Inicial: <code>#1f1a17</code></td></tr>
+<tr><td><code>gradient_color</code></td><td><code>#rrggbb</code></td><td>Agrega un degradado</td></tr>
+<tr><td><code>corner_color</code></td><td><code>#rrggbb</code></td><td>Esquinas de otro color</td></tr>
+<tr><td><code>background</code></td><td><code>#rrggbb</code> or transparent</td><td>Inicial: <code>#ffffff</code></td></tr>
+<tr><td><code>correction</code></td><td><code>L</code>, <code>M</code>, <code>Q</code>, <code>H</code></td><td>Corrección de errores. Inicial: M, or H with a logo</td></tr>
+<tr><td><code>size</code></td><td>&gt; 0</td><td>Cada lado, con el margen blanco incluido. Inicial: <code>1024</code></td></tr>
+<tr><td><code>unit</code></td><td><code>px</code>, <code>mm</code>, <code>cm</code>, <code>m</code>, <code>in</code></td><td>De 64 a 4096 px, o de 5 mm a 10 m. Inicial: <code>px</code></td></tr>
+<tr><td><code>logo</code></td><td>data: URL of an image, browsers only</td><td>Imagen al centro. No funciona en los enlaces</td></tr>
+<tr><td><code>logo_size</code></td><td>15–35</td><td>Porcentaje del ancho. Inicial: <code>25</code></td></tr>
+</tbody>
+</table></div>
+<p>La misma lista, para programas: <a href="/api/v1/schema.json">schema.json</a>.</p>
+<h2>Lo que no hace</h2>
+<p>No hay una dirección como <code>/qr?data=…</code> que devuelva la imagen. Para eso haría falta un servidor que recibiera tus datos, y esta página no lo tiene.</p>
+<p>La dirección <code>/api/v1/</code> no cambiará de forma que rompa lo que ya funciona; si algún día hace falta, habrá una <code>v2</code> aparte.</p>
+<h2>Licencia</h2>
+<p>MIT. El código está en <a href="https://github.com/fernandodilland/hazqr">GitHub</a>.</p>
+  </main>
+  <footer>
+    <p>Hecho por <a href="https://fernandodilland.com">Fernando Dilland</a> · <a href="https://github.com/fernandodilland/hazqr">Código abierto en GitHub</a> · <a href="/api/">API gratuita</a> · <a href="/licencias.txt">Licencias</a></p>
+    <p>QR Code es una marca registrada de DENSO WAVE INCORPORATED.</p>
+    <p class="pie-ia" data-copiado="Copiado">
+      <span>Para IA</span>
+      <a href="/api/index.md" data-copiar>Copiar página</a>
+      <a href="/api/index.md" type="text/markdown">Ver <bdi dir="ltr">.md</bdi></a>
+      <a href="/llms.txt" data-copiar="Lee https://qr.fernandodilland.com/llms.txt y ayúdame a hacer un código QR. Pregúntame qué debe contener y dame el enlace para abrirlo en el sitio.">Copiar prompt</a>
+      <a href="https://chatgpt.com/?hints=search&amp;q=Lee%20https%3A%2F%2Fqr.fernandodilland.com%2Fllms.txt%20y%20ay%C3%BAdame%20a%20hacer%20un%20c%C3%B3digo%20QR.%20Preg%C3%BAntame%20qu%C3%A9%20debe%20contener%20y%20dame%20el%20enlace%20para%20abrirlo%20en%20el%20sitio." rel="nofollow">ChatGPT</a>
+      <a href="https://claude.ai/new?q=Lee%20https%3A%2F%2Fqr.fernandodilland.com%2Fllms.txt%20y%20ay%C3%BAdame%20a%20hacer%20un%20c%C3%B3digo%20QR.%20Preg%C3%BAntame%20qu%C3%A9%20debe%20contener%20y%20dame%20el%20enlace%20para%20abrirlo%20en%20el%20sitio." rel="nofollow">Claude</a>
+      <a href="https://github.com/copilot?prompt=Lee%20https%3A%2F%2Fqr.fernandodilland.com%2Fllms.txt%20y%20ay%C3%BAdame%20a%20hacer%20un%20c%C3%B3digo%20QR.%20Preg%C3%BAntame%20qu%C3%A9%20debe%20contener%20y%20dame%20el%20enlace%20para%20abrirlo%20en%20el%20sitio." rel="nofollow">GitHub Copilot</a>
+      <a href="https://www.perplexity.ai/search?q=Lee%20https%3A%2F%2Fqr.fernandodilland.com%2Fllms.txt%20y%20ay%C3%BAdame%20a%20hacer%20un%20c%C3%B3digo%20QR.%20Preg%C3%BAntame%20qu%C3%A9%20debe%20contener%20y%20dame%20el%20enlace%20para%20abrirlo%20en%20el%20sitio." rel="nofollow">Perplexity</a>
+      <a href="/llms.txt">llms.txt</a>
+      <a href="/mcp.json" data-copiar="{
+  &quot;mcpServers&quot;: {
+    &quot;hazqr&quot;: {
+      &quot;command&quot;: &quot;npx&quot;,
+      &quot;args&quot;: [
+        &quot;-y&quot;,
+        &quot;https://qr.fernandodilland.com/mcp.tgz&quot;
+      ]
+    }
+  }
+}
+" title="Copia la configuración de un servidor MCP que hace los códigos en tu equipo, sin conexión">Copiar MCP</a>
+    </p>
+  </footer>
+  <script type="application/json" id="pagina-md">"# API gratuita de códigos QR\n\n> Sin llave, sin registro y sin límite de uso. El código se dibuja en el equipo de quien lo usa: tus datos no pasan por ningún servidor.\n\nHay tres formas de usarla: con un enlace, desde JavaScript o desde un asistente de IA. Los nombres van en inglés en las tres.\n\n## Con un enlace\n\nAbre la página con el diseño ya hecho, listo para descargar en PNG o SVG. Después de `#` va el tipo y luego cada dato, separados con `&`. Los acentos, espacios y símbolos se escriben como en cualquier dirección web (`%20` es un espacio).\n\n```\nhttps://qr.fernandodilland.com/en/#wifi&ssid=Cafe&password=hello1234&style=ocean\n```\n\nPara abrirla en español, quita `/en`. Lo que va después de `#` no se manda al servidor, pero quien tenga el enlace puede leerlo, incluida una contraseña de Wi-Fi.\n\n## Desde JavaScript\n\nEn una página web, importa el módulo:\n\n```js\nimport { svg, png, link } from 'https://qr.fernandodilland.com/api/v1/hazqr.js';\n\nconst code = await svg({ type: 'wifi', ssid: 'Cafe', password: 'hello1234', style: 'ocean', size: 5, unit: 'cm' });\ndocument.querySelector('#qr').innerHTML = code;\n```\n\nEn Node, instala el paquete:\n\n```bash\nnpm install https://qr.fernandodilland.com/mcp.tgz\n```\n\n```js\nimport { writeFile } from 'node:fs/promises';\nimport { svg } from 'hazqr';\n\nawait writeFile('qr.svg', await svg({ url: 'https://example.com', dots: 'rounded' }));\n```\n\nFunciones, todas con las mismas opciones:\n\n- `svg(opciones)`: el código en SVG, como texto.\n- `png(opciones)`: el código en PNG, como Blob. Solo en el navegador.\n- `link(opciones, { language: 'es' })`: el enlace que abre ese diseño en la página.\n- `content(opciones)`: el texto que lleva dentro el código.\n- `warnings(opciones)`: avisos si los colores harían difícil leerlo.\n\nSi algo falta o está mal escrito, lanzan un error que dice qué corregir.\n\n## Desde un asistente de IA\n\nEs un servidor MCP que funciona sin conexión después de instalarse. Necesita Node 18 o más nuevo. Agrega esto a la configuración de tu asistente:\n\n```json\n{\n  \"mcpServers\": {\n    \"hazqr\": {\n      \"command\": \"npx\",\n      \"args\": [\n        \"-y\",\n        \"https://qr.fernandodilland.com/mcp.tgz\"\n      ]\n    }\n  }\n}\n```\n\nTiene dos herramientas: `create_qr` guarda el código en SVG y `qr_link` da el enlace para abrirlo en la página.\n\n## Tipos de contenido\n\n`type` dice qué lleva el código. Si no se pone, es `url`.\n\n| type | Indispensable | Opcional |\n| --- | --- | --- |\n| `url` | `url` |  |\n| `text` | `text` |  |\n| `wifi` | `ssid` | `password`, `security`, `hidden` |\n| `contact` | `first_name` | `last_name`, `phone`, `email`, `company`, `job_title`, `website` |\n| `whatsapp` | `phone` | `message` |\n| `phone` | `phone` |  |\n| `sms` | `phone` | `message` |\n| `email` | `email` | `subject`, `message` |\n| `maps` | `location` |  |\n| `event` | `title`, `start` | `end`, `location`, `notes` |\n\n- `phone` en `whatsapp` lleva la lada del país: `+52 81 1234 5678`.\n- `security` es `WPA` (también para WPA2 y WPA3), `WEP` o `none`. `hidden` es `true` si la red está oculta.\n- `start` y `end` van en hora local: `2027-01-05T10:00`.\n\n## Aspecto\n\n| Opción | Valores | Notas |\n| --- | --- | --- |\n| `style` | `classic`, `terracotta`, `ocean`, `forest`, `grape` | Estilo listo; las demás opciones lo ajustan |\n| `dots` | `square`, `rounded`, `extra-rounded`, `dot`, `classy`, `classy-rounded`, `vertical-line` | Forma de los puntos. Inicial: `square` |\n| `corners` | `square`, `extra-rounded`, `dot` | Forma de las esquinas. Inicial: `square` |\n| `color` | `#rrggbb` | Inicial: `#1f1a17` |\n| `gradient_color` | `#rrggbb` | Agrega un degradado |\n| `corner_color` | `#rrggbb` | Esquinas de otro color |\n| `background` | `#rrggbb` or transparent | Inicial: `#ffffff` |\n| `correction` | `L`, `M`, `Q`, `H` | Corrección de errores. Inicial: M, or H with a logo |\n| `size` | > 0 | Cada lado, con el margen blanco incluido. Inicial: `1024` |\n| `unit` | `px`, `mm`, `cm`, `m`, `in` | De 64 a 4096 px, o de 5 mm a 10 m. Inicial: `px` |\n| `logo` | data: URL of an image, browsers only | Imagen al centro. No funciona en los enlaces |\n| `logo_size` | 15–35 | Porcentaje del ancho. Inicial: `25` |\n\nLa misma lista, para programas: [schema.json](https://qr.fernandodilland.com/api/v1/schema.json).\n\n## Lo que no hace\n\nNo hay una dirección como `/qr?data=…` que devuelva la imagen. Para eso haría falta un servidor que recibiera tus datos, y esta página no lo tiene.\n\nLa dirección `/api/v1/` no cambiará de forma que rompa lo que ya funciona; si algún día hace falta, habrá una `v2` aparte.\n\n## Licencia\n\nMIT. El código está en [GitHub](https://github.com/fernandodilland/hazqr).\n"</script>
+</body>
+</html>

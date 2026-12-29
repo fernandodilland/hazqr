@@ -8,6 +8,8 @@ import { extname, join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { readBarcodes, prepareZXingModule } from 'zxing-wasm/reader';
 import jsQR from 'jsqr';
+import { IDIOMAS, ruta as rutaDe } from '../src/idiomas.js';
+import { content } from '../src/api.js';
 import { TIPOS } from '../src/contenido.js';
 import { PUNTOS, MARCOS } from '../src/estilo.js';
 
@@ -21,7 +23,7 @@ before(async () => {
   servidor = http.createServer(async (q, r) => {
     const ruta = q.url.split('?')[0];
     try {
-      const datos = await readFile(join(raiz, ruta === '/' ? 'index.html' : ruta));
+      const datos = await readFile(join(raiz, ruta.endsWith('/') ? `${ruta}index.html` : ruta));
       r.writeHead(200, { 'content-type': TIPO[extname(ruta)] ?? 'text/html', 'content-security-policy': csp }).end(datos);
     } catch { r.writeHead(404).end(); }
   }).listen(0, '127.0.0.1');
@@ -40,9 +42,9 @@ async function abre(opciones = {}) {
   p.on('request', (q) => p.pedidos.push(q.url()));
   return p;
 }
-const listo = (p) => p.waitForFunction(() => /Comprobado|Aquí sí|No logramos/.test(document.getElementById('estado').textContent), null, { timeout: 15000 });
+const listo = (p) => p.waitForFunction(() => ['e_bien', 'e_dudoso', 'e_mal'].includes(document.getElementById('estado').dataset.clave), null, { timeout: 15000 });
 const pinta = (p, cambios) => p.evaluate((c) => {
-  document.getElementById('estado').textContent = '';
+  document.getElementById('estado').dataset.clave = '';
   for (const [id, v] of Object.entries(c)) {
     const e = document.getElementById(id);
     if (e.type === 'checkbox') e.checked = v; else e.value = v;
@@ -102,7 +104,7 @@ test('los 10 tipos se descargan en PNG y SVG y se leen', { timeout: 60000 }, asy
     await pinta(p, Object.fromEntries(Object.entries(v).map(([k, x]) => [`c-${k}`, x])));
     await listo(p);
     assert.match(await p.textContent('#estado'), /Comprobado/, tipo);
-    const texto = TIPOS[tipo].armar(v);
+    const texto = TIPOS[tipo].armar(v, { lada: '52' });
     const png = await descarga(p, '#bajar-png');
     assert.equal(png.datos.readUInt32BE(16), 1024);
     ambos(await lee(p, png.datos, 'image/png', 1024), texto, `${tipo} png`);
@@ -130,7 +132,7 @@ async function leePantalla(p) {
   return { zxing: z?.text, jsqr: jsQR(data, 500, 500, { inversionAttempts: 'dontInvert' })?.data };
 }
 
-const COMBOS = PUNTOS.flatMap(([a]) => MARCOS.map(([b]) => [a, b]));
+const COMBOS = PUNTOS.flatMap((a) => MARCOS.map((b) => [a, b]));
 for (const logo of [0, 25, 35]) test(`las ${COMBOS.length} combinaciones de estilo se leen, logo ${logo} %`, { timeout: 60000 }, async () => {
   const texto = 'https://ejemplo.com/una-ruta-normal?origen=cartel';
   const p = await abre();
@@ -156,7 +158,7 @@ test('estilos listos, colores y avisos', { timeout: 60000 }, async () => {
   await pinta(p, { 'c-url': 'https://ejemplo.com' });
   await ponLogo(p);
   for (const b of await p.$$('#listos button')) {
-    await p.evaluate(() => { document.getElementById('estado').textContent = ''; });
+    await p.evaluate(() => { document.getElementById('estado').dataset.clave = ''; });
     await b.click();
     await listo(p);
     assert.equal(await p.textContent('#aviso-color'), '');
@@ -183,7 +185,7 @@ test('límites, enlace compartido y copiar', { timeout: 60000 }, async () => {
   assert.equal(await p.inputValue('#c-red'), 'Mi red');
   await p.selectOption('#e-puntos', 'dot');
   await p.click('#compartir');
-  await p.waitForFunction(() => document.getElementById('mensaje').textContent.startsWith('Enlace copiado'));
+  await p.waitForFunction(() => document.getElementById('mensaje').textContent.startsWith('Enlace copiado. Incluye la contraseña'));
   const url = await p.evaluate(() => navigator.clipboard.readText());
   assert.match(url, /#wifi&red=Mi%20red&clave=clave1234&seguridad=WPA&puntos=dot&medida=300$/);
   await listo(p);
@@ -214,7 +216,7 @@ test('la medida física queda en los archivos y el código se lee', { timeout: 6
     await pinta(p, { 'e-medida': medida });
     await listo(p);
     const a = await descarga(p, '#bajar-png');
-    assert.equal(a.nombre, `qr-enlace-${medida}${unidad}.png`);
+    assert.equal(a.nombre, `qr-url-${medida}${unidad}.png`);
     assert.equal(a.datos.readUInt32BE(16), px);
     const i = a.datos.indexOf('pHYs');
     assert.equal(i > 0 ? a.datos.readUInt32BE(i + 4) : null, porMetro, unidad);
@@ -228,6 +230,111 @@ test('la medida física queda en los archivos y el código se lee', { timeout: 6
   assert.match(await p.textContent('#medida-info'), /mayor que cero/);
   await pinta(p, { 'e-medida': '2.54', 'e-unidad': 'px' });
   assert.match(await p.textContent('#medida-info'), /mínimo/);
+  assert.deepEqual(p.fallas, []);
+  await p.context().close();
+});
+
+const CODIGOS = Object.keys(IDIOMAS);
+for (let i = 0; i < 6; i++) test(`idiomas ${i + 1} de 6: sin errores, sin desbordes y con el código comprobado`, { timeout: 90000 }, async () => {
+  for (const c of CODIGOS.filter((_, n) => n % 6 === i)) {
+    const p = await abre({ viewport: { width: 320, height: 800 } });
+    await p.goto(origen + rutaDe(c));
+    const t = JSON.parse(await readFile(join(import.meta.dirname, `../src/idiomas/${c}.json`), 'utf8'));
+    assert.deepEqual(await p.evaluate(() => [document.documentElement.lang, document.documentElement.dir, document.querySelector('.idiomas [aria-current]').lang, document.title]), [c, IDIOMAS[c].rtl ? 'rtl' : '', c, t.titulo]);
+    const sale = () => p.evaluate(() => {
+      const anchos = [...document.querySelectorAll('button, select, label, h1, h2, h3, legend, .estado, .ayuda, .idiomas summary, dt, dd')].filter((e) => e.offsetParent && !e.closest('.oculto'));
+      return [document.documentElement.scrollWidth > innerWidth ? 'página' : '', ...anchos.filter((e) => { const r = e.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1 || (e.matches('button') && e.scrollWidth > e.clientWidth + 1); }).map((e) => e.id || e.textContent.slice(0, 30))].filter(Boolean);
+    });
+    await pinta(p, { 'e-degradado': true, 'e-esquinas': true, 'e-transparente': true, 'e-unidad': 'cm', 'e-medida': '5' });
+    for (const k of Object.keys(TIPOS)) {
+      await p.click(`#tipos button[value=${k}]`);
+      assert.deepEqual(await sale(), [], `${c} ${k}`);
+    }
+    await p.click('#tipos button[value=phone]');
+    await pinta(p, { 'c-tel': '+15550100000' });
+    await listo(p);
+    assert.equal(await p.textContent('#estado'), t.e_bien, c);
+    assert.doesNotMatch(await p.evaluate(() => document.body.innerText), /undefined|\{\w+\}|NaN/, c);
+    await p.click('.idiomas summary');
+    assert.deepEqual(await sale(), [], `${c} con la lista abierta`);
+    assert.ok(await p.evaluate(() => { const r = document.querySelector('.idiomas ul').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }), `${c}: la lista cabe`);
+    assert.deepEqual(p.fallas, [], c);
+    await p.context().close();
+  }
+});
+
+test('cambiar de idioma conserva lo escrito, el estilo y el logo', { timeout: 60000 }, async () => {
+  const p = await abre();
+  await p.goto(origen);
+  await p.click('#tipos button[value=wifi]');
+  await pinta(p, { 'c-red': 'Mi red', 'c-clave': 'clave1234', 'e-puntos': 'dot' });
+  await ponLogo(p);
+  await p.waitForSelector('#logo-opciones:not([hidden])');
+  await p.click('.idiomas summary');
+  assert.equal(await p.locator('.idiomas li').count(), 42);
+  await p.click('.idiomas a[lang=fr]');
+  await p.waitForURL('**/fr/');
+  await listo(p);
+  assert.deepEqual([await p.inputValue('#c-red'), await p.inputValue('#c-clave'), await p.inputValue('#e-puntos'), await p.isVisible('#logo-mini')], ['Mi red', 'clave1234', 'dot', true]);
+  assert.equal(await p.evaluate(() => sessionStorage.length), 0, 'no debe quedar guardado');
+  assert.ok(!p.pedidos.some((u) => /clave1234/.test(u)));
+  await p.click('.idiomas summary');
+  await p.keyboard.press('Escape');
+  assert.equal(await p.evaluate(() => document.querySelector('.idiomas').open), false);
+  assert.deepEqual(p.fallas, []);
+  await p.context().close();
+});
+
+test('pie para IA: copia la página, el prompt y el MCP sin pedir nada', { timeout: 60000 }, async () => {
+  const p = await abre({ permissions: ['clipboard-read', 'clipboard-write'] });
+  for (const donde of ['/', '/ar/', '/en/api/']) {
+    await p.goto(origen + donde);
+    p.pedidos.length = 0;
+    const [pagina, prompt, mcp] = await p.$$('.pie-ia [data-copiar]');
+    const copia = async (a) => {
+      const antes = await a.textContent();
+      await a.click();
+      await p.waitForFunction(([e, x]) => e.textContent !== x, [a, antes]);
+      return p.evaluate(() => navigator.clipboard.readText());
+    };
+    assert.equal(await copia(pagina), await readFile(join(raiz, `${donde}index.md`), 'utf8'));
+    assert.match(await copia(prompt), /https:\/\/qr\.fernandodilland\.com\/llms\.txt/);
+    assert.equal(await copia(mcp), await readFile(join(raiz, 'mcp.json'), 'utf8'));
+    assert.deepEqual(p.pedidos.filter((u) => !u.endsWith('/favicon.svg')), []);
+  }
+  assert.deepEqual(p.fallas, []);
+  await p.context().close();
+});
+
+test('los enlaces en inglés de llms.txt abren el diseño', { timeout: 60000 }, async () => {
+  const ejemplos = (await readFile(join(raiz, 'llms.txt'), 'utf8')).match(/^- https:\/\/\S+#\S+$/gm).map((l) => new URL(l.slice(2)));
+  assert.equal(ejemplos.length, 4);
+  for (const u of ejemplos) {
+    const p = await abre();
+    await p.goto(origen + u.pathname + u.hash);
+    await listo(p);
+    const datos = Object.fromEntries(u.hash.slice(1).split('&').slice(1).map((x) => x.split('=').map(decodeURIComponent)));
+    const r = await leePantalla(p);
+    ambos(r, content({ type: u.hash.slice(1).split('&')[0], ...datos }), u.hash);
+    await p.context().close();
+  }
+});
+
+test('la API se importa desde otro sitio, y sus PNG y SVG se leen', { timeout: 60000 }, async () => {
+  const p = await abre();
+  await p.route('https://otro.example/', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>otro</title>' }));
+  await p.goto('https://otro.example/');
+  const url = process.env.SITIO ? `${origen}/api/v1/hazqr.js` : `data:text/javascript;base64,${(await readFile(join(raiz, 'api/v1/hazqr.js'))).toString('base64')}`;
+  const pedido = { type: 'wifi', ssid: 'Café', password: 'a;b', style: 'ocean', size: 5, unit: 'cm' };
+  const [svg, png] = await p.evaluate(async ([u, o]) => {
+    const q = await import(u);
+    const logo = 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="10" fill="#b95c40"/></svg>');
+    const b = new Uint8Array(await (await q.png({ ...o, logo })).arrayBuffer());
+    return [await q.svg(o), btoa(b.reduce((t, x) => t + String.fromCharCode(x), ''))];
+  }, [url, pedido]);
+  assert.match(svg, /^<svg[^>]* width="5cm" height="5cm"/);
+  ambos(await lee(p, Buffer.from(svg), 'image/svg+xml', 600), content(pedido), 'svg de la API');
+  ambos(await lee(p, Buffer.from(png, 'base64'), 'image/png', 591), content(pedido), 'png de la API');
   assert.deepEqual(p.fallas, []);
   await p.context().close();
 });

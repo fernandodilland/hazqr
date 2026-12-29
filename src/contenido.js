@@ -1,4 +1,6 @@
 // Tipos de contenido: qué campos pide cada uno y qué texto lleva dentro el código.
+// Lo que se lee en la página está en idiomas/: tipo_<tipo> y c_<campo> (o la clave `rotulo`, si el campo la trae).
+// `en` es el nombre público en inglés, que aceptan los enlaces, la API y el MCP.
 // Cada `armar` recibe los valores del formulario y devuelve el texto, o '' si falta algo indispensable.
 
 const limpio = (v) => (v ?? '').trim();
@@ -12,10 +14,10 @@ export const telefono = (v) => {
   return digitos && (t.startsWith('+') ? `+${digitos}` : digitos);
 };
 
-/** WhatsApp exige la lada del país; 10 dígitos sin + se toman como México. */
-export const telefonoWhatsApp = (v) => {
+/** WhatsApp exige la lada del país. Con `lada`, se agrega a los números de 10 dígitos sin + (la página en español usa 52). */
+export const telefonoWhatsApp = (v, lada = '') => {
   const t = telefono(v);
-  return t.startsWith('+') ? t.slice(1) : t.length === 10 ? `52${t}` : t;
+  return t.startsWith('+') ? t.slice(1) : t.length === 10 ? `${lada}${t}` : t;
 };
 
 export const enlace = (v) => {
@@ -27,24 +29,21 @@ const fechaCalendario = (v) => limpio(v).replace(/[-:]/g, '').padEnd(15, '0');
 
 export const TIPOS = {
   url: {
-    nombre: 'Enlace',
-    campos: [{ id: 'url', etiqueta: 'Dirección web', tipo: 'url', ejemplo: 'https://ejemplo.com', necesario: true }],
+    campos: [{ id: 'url', en: 'url', tipo: 'url', ejemplo: 'https://example.com', necesario: true }],
     armar: (v) => enlace(v.url),
   },
   text: {
-    nombre: 'Texto',
-    campos: [{ id: 'texto', etiqueta: 'Texto', tipo: 'textarea', ejemplo: 'Escribe lo que quieras', necesario: true }],
+    campos: [{ id: 'texto', en: 'text', tipo: 'textarea', necesario: true }],
     armar: (v) => limpio(v.texto),
   },
   wifi: {
-    nombre: 'Wi-Fi',
     campos: [
-      { id: 'red', etiqueta: 'Nombre de la red', ejemplo: 'Mi red', necesario: true },
-      { id: 'clave', etiqueta: 'Contraseña de la red', ejemplo: 'Tal como la escribes al conectarte' },
-      { id: 'seguridad', etiqueta: 'Seguridad', opciones: [['WPA', 'WPA, WPA2 o WPA3'], ['WEP', 'WEP (antigua)'], ['nopass', 'Sin contraseña']] },
-      { id: 'oculta', etiqueta: 'La red está oculta', tipo: 'checkbox' },
+      { id: 'red', en: 'ssid', necesario: true },
+      { id: 'clave', en: 'password' },
+      { id: 'seguridad', en: 'security', opciones: [['WPA', 'WPA / WPA2 / WPA3'], ['WEP', 'WEP'], ['nopass', 'c_sin_clave']] },
+      { id: 'oculta', en: 'hidden', tipo: 'checkbox' },
     ],
-    aviso: 'La contraseña queda escrita dentro del código: quien lo escanee puede verla.',
+    aviso: 'aviso_wifi',
     armar: (v) => {
       if (!v.red) return '';
       const seguridad = v.clave && v.seguridad !== 'nopass' ? v.seguridad || 'WPA' : 'nopass';
@@ -53,15 +52,14 @@ export const TIPOS = {
     },
   },
   contact: {
-    nombre: 'Contacto',
     campos: [
-      { id: 'nombre', etiqueta: 'Nombre', ejemplo: 'Ana', necesario: true },
-      { id: 'apellido', etiqueta: 'Apellidos', ejemplo: 'López' },
-      { id: 'tel', etiqueta: 'Teléfono', tipo: 'tel', ejemplo: '+52 81 1234 5678' },
-      { id: 'correo', etiqueta: 'Correo', tipo: 'email', ejemplo: 'ana@ejemplo.com' },
-      { id: 'empresa', etiqueta: 'Empresa', ejemplo: 'Mi empresa' },
-      { id: 'puesto', etiqueta: 'Puesto', ejemplo: 'Ventas' },
-      { id: 'web', etiqueta: 'Página web', tipo: 'url', ejemplo: 'https://ejemplo.com' },
+      { id: 'nombre', en: 'first_name', necesario: true },
+      { id: 'apellido', en: 'last_name' },
+      { id: 'tel', en: 'phone', tipo: 'tel' },
+      { id: 'correo', en: 'email', tipo: 'email', ejemplo: 'ana@example.com' },
+      { id: 'empresa', en: 'company' },
+      { id: 'puesto', en: 'job_title' },
+      { id: 'web', en: 'website', rotulo: 'c_url', tipo: 'url', ejemplo: 'https://example.com' },
     ],
     armar: (v) => {
       if (!limpio(v.nombre)) return '';
@@ -80,36 +78,32 @@ export const TIPOS = {
     },
   },
   whatsapp: {
-    nombre: 'WhatsApp',
     campos: [
-      { id: 'tel', etiqueta: 'Número', tipo: 'tel', ejemplo: '81 1234 5678', necesario: true, ayuda: 'Con 10 dígitos se agrega la lada de México (52). Para otro país, escribe + y su lada.' },
-      { id: 'mensaje', etiqueta: 'Mensaje', tipo: 'textarea', ejemplo: 'Hola, quiero información' },
+      { id: 'tel', en: 'phone', tipo: 'tel', necesario: true, ayuda: 'ayuda_tel' },
+      { id: 'mensaje', en: 'message', tipo: 'textarea' },
     ],
-    armar: (v) => {
-      const t = telefonoWhatsApp(v.tel);
+    armar: (v, { lada } = {}) => {
+      const t = telefonoWhatsApp(v.tel, lada);
       const m = limpio(v.mensaje);
       return t && `https://wa.me/${t}${m ? `?text=${encodeURIComponent(m)}` : ''}`;
     },
   },
   phone: {
-    nombre: 'Teléfono',
-    campos: [{ id: 'tel', etiqueta: 'Número', tipo: 'tel', ejemplo: '+52 81 1234 5678', necesario: true }],
+    campos: [{ id: 'tel', en: 'phone', tipo: 'tel', necesario: true }],
     armar: (v) => telefono(v.tel) && `tel:${telefono(v.tel)}`,
   },
   sms: {
-    nombre: 'SMS',
     campos: [
-      { id: 'tel', etiqueta: 'Número', tipo: 'tel', ejemplo: '+52 81 1234 5678', necesario: true },
-      { id: 'mensaje', etiqueta: 'Mensaje', tipo: 'textarea', ejemplo: 'Hola' },
+      { id: 'tel', en: 'phone', tipo: 'tel', necesario: true },
+      { id: 'mensaje', en: 'message', tipo: 'textarea' },
     ],
     armar: (v) => telefono(v.tel) && `SMSTO:${telefono(v.tel)}:${limpio(v.mensaje)}`,
   },
   email: {
-    nombre: 'Correo',
     campos: [
-      { id: 'correo', etiqueta: 'Para', tipo: 'email', ejemplo: 'ana@ejemplo.com', necesario: true },
-      { id: 'asunto', etiqueta: 'Asunto', ejemplo: 'Cotización' },
-      { id: 'mensaje', etiqueta: 'Mensaje', tipo: 'textarea', ejemplo: 'Hola, quisiera…' },
+      { id: 'correo', en: 'email', tipo: 'email', ejemplo: 'ana@example.com', necesario: true },
+      { id: 'asunto', en: 'subject' },
+      { id: 'mensaje', en: 'message', tipo: 'textarea' },
     ],
     armar: (v) => {
       const para = limpio(v.correo);
@@ -119,20 +113,18 @@ export const TIPOS = {
     },
   },
   maps: {
-    nombre: 'Ubicación',
-    campos: [{ id: 'lugar', etiqueta: 'Dirección, lugar o coordenadas', ejemplo: 'Macroplaza, Monterrey', necesario: true, ayuda: 'También sirven coordenadas, por ejemplo 25.6693, -100.3098.' }],
+    campos: [{ id: 'lugar', en: 'location', necesario: true }],
     armar: (v) => limpio(v.lugar) && `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(limpio(v.lugar))}`,
   },
   event: {
-    nombre: 'Evento',
     campos: [
-      { id: 'titulo', etiqueta: 'Nombre del evento', ejemplo: 'Junta de equipo', necesario: true },
-      { id: 'inicio', etiqueta: 'Empieza', tipo: 'datetime-local', necesario: true },
-      { id: 'fin', etiqueta: 'Termina', tipo: 'datetime-local' },
-      { id: 'lugar', etiqueta: 'Lugar', ejemplo: 'Sala 2' },
-      { id: 'notas', etiqueta: 'Notas', tipo: 'textarea', ejemplo: 'Llevar laptop' },
+      { id: 'titulo', en: 'title', necesario: true },
+      { id: 'inicio', en: 'start', tipo: 'datetime-local', necesario: true },
+      { id: 'fin', en: 'end', tipo: 'datetime-local' },
+      { id: 'lugar', en: 'location', rotulo: 'c_sitio' },
+      { id: 'notas', en: 'notes', tipo: 'textarea' },
     ],
-    revisar: (v) => (v.inicio && v.fin && v.fin <= v.inicio ? 'El evento termina antes de empezar.' : ''),
+    revisar: (v) => (v.inicio && v.fin && v.fin <= v.inicio ? 'evento_fechas' : ''),
     armar: (v) => {
       if (!limpio(v.titulo) || !v.inicio) return '';
       const e = escapaTarjeta;
@@ -173,7 +165,9 @@ export function leerEnlace(hash) {
   const valores = {};
   (ANTERIORES[tipo] ?? []).forEach((id, i) => { if (datos[i + 1]) valores[id] = datos[i + 1]; });
   if (valores.seguridad === 'Ninguna') valores.seguridad = 'nopass';
-  for (const { id } of TIPOS[tipo].campos) if (datos[id]) valores[id] = datos[id];
+  for (const { id, en } of TIPOS[tipo].campos) if (datos[id] ?? datos[en]) valores[id] = datos[id] ?? datos[en];
+  if (/^none$/i.test(valores.seguridad)) valores.seguridad = 'nopass';
+  if (valores.oculta === 'false') delete valores.oculta;
   return { tipo, valores, datos };
 }
 

@@ -1,12 +1,12 @@
 {
   "name": "hazqr",
-  "version": "2.1.0",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
   "license": "MIT",
   "scripts": {
-    "build": "esbuild src/app.js --bundle --splitting --format=esm --minify --target=es2022 --outdir=public/js --entry-names=[name] --chunk-names=parte-[hash]",
-    "test": "node --test \"pruebas/*.test.js\""
+    "build": "node scripts/genera.mjs",
+    "test": "node scripts/genera.mjs --revisa && node scripts/revisa-idiomas.mjs && node --test \"pruebas/*.test.js\""
   },
   "dependencies": {
     "@liquid-js/qr-code-styling": "^5.7.2",
@@ -14,9 +14,11 @@
     "qr": "^0.7.3"
   },
   "devDependencies": {
+    "@xmldom/xmldom": "^0.9.12",
     "esbuild": "^0.28.2",
     "jsqr": "^1.4.0",
     "playwright-core": "^1.66.1",
     "zxing-wasm": "^3.1.9"
-  }
+  },
+  "author": "Fernando Dilland"
 }

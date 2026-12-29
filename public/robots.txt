@@ -1,3 +1,6 @@
 User-agent: *
 Allow: /
+
 Sitemap: https://qr.fernandodilland.com/sitemap.xml
+
+# Para asistentes de IA: https://qr.fernandodilland.com/llms.txt

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { TIPOS, enlace, leerEnlace, escribirEnlace } from '../src/contenido.js';
 import { sanear, contraste, revisarColores, INICIAL } from '../src/estilo.js';
 
-const arma = (tipo, v) => TIPOS[tipo].armar(v);
+const arma = (tipo, v) => TIPOS[tipo].armar(v, { lada: '52' });
 
 test('enlace: agrega https solo si falta', () => {
   assert.equal(enlace('ejemplo.com'), 'https://ejemplo.com');
@@ -30,6 +30,7 @@ test('contacto y evento: formato y escape', () => {
   assert.match(c, /^BEGIN:VCARD\r\nVERSION:3\.0\r\nN:López;Ana;;;\r\nFN:Ana López\r\nORG:Uno\\, Dos\\; Tres\r\nTEL;TYPE=CELL:\+528112345678\r\nEND:VCARD$/);
   const e = arma('event', { titulo: 'Junta', inicio: '2027-01-05T10:00', fin: '2027-01-05T11:30', notas: 'uno\ndos' });
   assert.match(e, /DTSTART:20270105T100000\r\nDTEND:20270105T113000\r\nDESCRIPTION:uno\\ndos/);
+  assert.equal(TIPOS.whatsapp.armar({ tel: '8112345678' }), 'https://wa.me/8112345678');
   assert.ok(TIPOS.event.revisar({ inicio: '2027-01-05T10:00', fin: '2027-01-05T09:00' }));
 });
 

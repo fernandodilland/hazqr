@@ -4,6 +4,8 @@ import { medir, convertir, explicar } from '../src/medidas.js';
 import { leerEnlace, escribirEnlace } from '../src/contenido.js';
 import { sanear } from '../src/estilo.js';
 
+const mide = (n, u) => `${n} ${u}`;
+
 test('medir: 300 ppp, tope de píxeles y límites', () => {
   assert.deepEqual(medir('5', 'cm'), { mm: 50, px: 591, ppp: 300, svg: '5cm' });
   assert.equal(medir('1', 'in').px, 300);
@@ -22,10 +24,11 @@ test('convertir entre unidades', () => {
 });
 
 test('avisa si es muy chico o si conviene SVG', () => {
-  assert.equal(explicar(medir('1', 'cm'), 60).grave, true);
-  assert.equal(explicar(medir('100', 'px'), 60).grave, true);
-  assert.match(explicar(medir('5', 'cm'), 33).texto, /38 cm\. PNG de 591 px a 300 ppp/);
-  assert.match(explicar(medir('1', 'm'), 33).texto, /7\.6 m\. A esta medida el PNG se verá borroso/);
+  assert.equal(explicar(medir('1', 'cm'), 60, mide).grave, true);
+  assert.equal(explicar(medir('100', 'px'), 60, mide).grave, true);
+  assert.deepEqual(explicar(medir('5', 'cm'), 33, mide).avisos, [['m_alcance', { distancia: '38 cm' }], ['m_png', { px: 591, ppp: 300 }]]);
+  assert.deepEqual(explicar(medir('1', 'm'), 33, mide).avisos, [['m_alcance', { distancia: '7.6 m' }], ['m_borroso']]);
+  assert.deepEqual(explicar(medir('11', 'm'), 33, mide).avisos, [['m_maximo', { n: '10 m' }]]);
 });
 
 test('la medida viaja en el enlace, también desde los antiguos', () => {

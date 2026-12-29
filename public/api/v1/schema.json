@@ -1,0 +1,202 @@
+{
+  "types": {
+    "url": {
+      "url": {
+        "required": true,
+        "type": "string"
+      }
+    },
+    "text": {
+      "text": {
+        "required": true,
+        "type": "string"
+      }
+    },
+    "wifi": {
+      "ssid": {
+        "required": true,
+        "type": "string"
+      },
+      "password": {
+        "type": "string"
+      },
+      "security": {
+        "type": "string",
+        "values": [
+          "WPA",
+          "WEP",
+          "none"
+        ]
+      },
+      "hidden": {
+        "type": "boolean"
+      }
+    },
+    "contact": {
+      "first_name": {
+        "required": true,
+        "type": "string"
+      },
+      "last_name": {
+        "type": "string"
+      },
+      "phone": {
+        "type": "string"
+      },
+      "email": {
+        "type": "string"
+      },
+      "company": {
+        "type": "string"
+      },
+      "job_title": {
+        "type": "string"
+      },
+      "website": {
+        "type": "string"
+      }
+    },
+    "whatsapp": {
+      "phone": {
+        "required": true,
+        "type": "string",
+        "format": "with country code, like +1 555 010 0000"
+      },
+      "message": {
+        "type": "string"
+      }
+    },
+    "phone": {
+      "phone": {
+        "required": true,
+        "type": "string"
+      }
+    },
+    "sms": {
+      "phone": {
+        "required": true,
+        "type": "string"
+      },
+      "message": {
+        "type": "string"
+      }
+    },
+    "email": {
+      "email": {
+        "required": true,
+        "type": "string"
+      },
+      "subject": {
+        "type": "string"
+      },
+      "message": {
+        "type": "string"
+      }
+    },
+    "maps": {
+      "location": {
+        "required": true,
+        "type": "string"
+      }
+    },
+    "event": {
+      "title": {
+        "required": true,
+        "type": "string"
+      },
+      "start": {
+        "required": true,
+        "type": "string",
+        "format": "YYYY-MM-DDTHH:MM, local time"
+      },
+      "end": {
+        "type": "string",
+        "format": "YYYY-MM-DDTHH:MM, local time"
+      },
+      "location": {
+        "type": "string"
+      },
+      "notes": {
+        "type": "string"
+      }
+    }
+  },
+  "look": {
+    "style": {
+      "values": [
+        "classic",
+        "terracotta",
+        "ocean",
+        "forest",
+        "grape"
+      ]
+    },
+    "dots": {
+      "values": [
+        "square",
+        "rounded",
+        "extra-rounded",
+        "dot",
+        "classy",
+        "classy-rounded",
+        "vertical-line"
+      ],
+      "default": "square"
+    },
+    "corners": {
+      "values": [
+        "square",
+        "extra-rounded",
+        "dot"
+      ],
+      "default": "square"
+    },
+    "color": {
+      "format": "#rrggbb",
+      "default": "#1f1a17"
+    },
+    "gradient_color": {
+      "format": "#rrggbb"
+    },
+    "corner_color": {
+      "format": "#rrggbb"
+    },
+    "background": {
+      "format": "#rrggbb or transparent",
+      "default": "#ffffff"
+    },
+    "correction": {
+      "values": [
+        "L",
+        "M",
+        "Q",
+        "H"
+      ],
+      "default": "M, or H with a logo"
+    },
+    "size": {
+      "type": "number",
+      "default": 1024,
+      "description": "Length of each side, quiet zone included"
+    },
+    "unit": {
+      "values": [
+        "px",
+        "mm",
+        "cm",
+        "m",
+        "in"
+      ],
+      "default": "px"
+    },
+    "logo": {
+      "format": "data: URL of an image, browsers only"
+    },
+    "logo_size": {
+      "type": "number",
+      "minimum": 15,
+      "maximum": 35,
+      "default": 25
+    }
+  }
+}

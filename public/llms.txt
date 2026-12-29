@@ -1,0 +1,101 @@
+# HazQR
+
+> Free QR code generator at https://qr.fernandodilland.com. No sign-up, no server and no key: codes are drawn in the visitor's browser. Open source (MIT).
+
+## To make a QR code for someone
+
+Give them a link. It opens the site with the design ready, and they download it as PNG or SVG:
+
+`https://qr.fernandodilland.com/en/#<type>&<field>=<value>&<option>=<value>`
+
+- Percent-encode every value (space is `%20`, `&` is `%26`, `#` is `%23`).
+- Use the person's language: `/` is Spanish, and the others go with their code, such as `/en/`, `/fr/`, `/pt-br/`, `/ja/`.
+- The link carries the data. If it has a Wi-Fi password, tell the person that whoever gets the link can read it.
+- There is no address that returns the image. Do not invent one like `/qr?data=`.
+
+Examples:
+
+- https://qr.fernandodilland.com/en/#url&url=https%3A%2F%2Fexample.com
+- https://qr.fernandodilland.com/en/#wifi&ssid=Cafe&password=hello1234&style=ocean
+- https://qr.fernandodilland.com/en/#whatsapp&phone=%2B15550100000&message=Hello
+- https://qr.fernandodilland.com/en/#event&title=Dinner&start=2027-01-05T19:00&location=Main%20Street%2012&color=%230b3c6f
+
+## Types and their fields
+
+- `url`: `url` (required)
+- `text`: `text` (required)
+- `wifi`: `ssid` (required); `password`; `security` = WPA | WEP | none; `hidden`
+- `contact`: `first_name` (required); `last_name`; `phone`; `email`; `company`; `job_title`; `website`
+- `whatsapp`: `phone` (required), with country code, like +1 555 010 0000; `message`
+- `phone`: `phone` (required)
+- `sms`: `phone` (required); `message`
+- `email`: `email` (required); `subject`; `message`
+- `maps`: `location` (required)
+- `event`: `title` (required); `start` (required), YYYY-MM-DDTHH:MM, local time; `end`, YYYY-MM-DDTHH:MM, local time; `location`; `notes`
+
+## Options for the look
+
+- `style`: classic | terracotta | ocean | forest | grape
+- `dots`: square | rounded | extra-rounded | dot | classy | classy-rounded | vertical-line (default square)
+- `corners`: square | extra-rounded | dot (default square)
+- `color`: #rrggbb (default #1f1a17)
+- `gradient_color`: #rrggbb
+- `corner_color`: #rrggbb
+- `background`: #rrggbb or transparent (default #ffffff)
+- `correction`: L | M | Q | H (default M, or H with a logo)
+- `size`: Length of each side, quiet zone included (default 1024)
+- `unit`: px | mm | cm | m | in (default px)
+
+Use dark colors on a light background, or many phones will not read the code.
+
+## From a program
+
+- [API documentation](https://qr.fernandodilland.com/en/api/index.md): JavaScript module for browsers and Node, and MCP server.
+- [schema.json](https://qr.fernandodilland.com/api/v1/schema.json): types, fields and options.
+- [mcp.json](https://qr.fernandodilland.com/mcp.json): settings of the MCP server, `npx -y https://qr.fernandodilland.com/mcp.tgz`. It works offline.
+- [llms-full.txt](https://qr.fernandodilland.com/llms-full.txt): this file, the API and the questions, in one.
+
+## Languages
+
+- [Bahasa Indonesia](https://qr.fernandodilland.com/id/index.md)
+- [Bahasa Melayu](https://qr.fernandodilland.com/ms/index.md)
+- [Català](https://qr.fernandodilland.com/ca/index.md)
+- [Čeština](https://qr.fernandodilland.com/cs/index.md)
+- [Dansk](https://qr.fernandodilland.com/da/index.md)
+- [Deutsch](https://qr.fernandodilland.com/de/index.md)
+- [English](https://qr.fernandodilland.com/en/index.md)
+- [Español](https://qr.fernandodilland.com/index.md)
+- [Filipino](https://qr.fernandodilland.com/fil/index.md)
+- [Français](https://qr.fernandodilland.com/fr/index.md)
+- [Hrvatski](https://qr.fernandodilland.com/hr/index.md)
+- [Italiano](https://qr.fernandodilland.com/it/index.md)
+- [Magyar](https://qr.fernandodilland.com/hu/index.md)
+- [Nederlands](https://qr.fernandodilland.com/nl/index.md)
+- [Norsk](https://qr.fernandodilland.com/no/index.md)
+- [Polski](https://qr.fernandodilland.com/pl/index.md)
+- [Português (Brasil)](https://qr.fernandodilland.com/pt-br/index.md)
+- [Română](https://qr.fernandodilland.com/ro/index.md)
+- [Slovenčina](https://qr.fernandodilland.com/sk/index.md)
+- [Suomi](https://qr.fernandodilland.com/fi/index.md)
+- [Svenska](https://qr.fernandodilland.com/sv/index.md)
+- [Tiếng Việt](https://qr.fernandodilland.com/vi/index.md)
+- [Türkçe](https://qr.fernandodilland.com/tr/index.md)
+- [Ελληνικά](https://qr.fernandodilland.com/el/index.md)
+- [Български](https://qr.fernandodilland.com/bg/index.md)
+- [Русский](https://qr.fernandodilland.com/ru/index.md)
+- [Српски](https://qr.fernandodilland.com/sr/index.md)
+- [Українська](https://qr.fernandodilland.com/uk/index.md)
+- [עברית](https://qr.fernandodilland.com/he/index.md)
+- [اردو](https://qr.fernandodilland.com/ur/index.md)
+- [العربية](https://qr.fernandodilland.com/ar/index.md)
+- [فارسی](https://qr.fernandodilland.com/fa/index.md)
+- [मराठी](https://qr.fernandodilland.com/mr/index.md)
+- [हिन्दी](https://qr.fernandodilland.com/hi/index.md)
+- [বাংলা](https://qr.fernandodilland.com/bn/index.md)
+- [தமிழ்](https://qr.fernandodilland.com/ta/index.md)
+- [తెలుగు](https://qr.fernandodilland.com/te/index.md)
+- [ไทย](https://qr.fernandodilland.com/th/index.md)
+- [한국어](https://qr.fernandodilland.com/ko/index.md)
+- [日本語](https://qr.fernandodilland.com/ja/index.md)
+- [简体中文](https://qr.fernandodilland.com/zh-hans/index.md)
+- [繁體中文](https://qr.fernandodilland.com/zh-hant/index.md)

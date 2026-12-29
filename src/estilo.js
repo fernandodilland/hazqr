@@ -4,9 +4,9 @@ import { UNIDADES } from './medidas.js';
 // Solo figuras que leen ZXing y jsQR: con centros de estrella, corazón o diamante, marcos de hoja,
 // puntos de diamante o marco y centro de distinta forma, jsQR falla (ver pruebas/).
 
-export const PUNTOS = [['square', 'Cuadrados'], ['rounded', 'Suaves'], ['extra-rounded', 'Muy suaves'], ['dot', 'Círculos'], ['classy', 'Hoja'], ['classy-rounded', 'Hoja suave'], ['vertical-line', 'Líneas']];
-export const MARCOS = [['square', 'Cuadradas'], ['extra-rounded', 'Redondeadas'], ['dot', 'Circulares']];
-export const NIVELES = [['', 'Automática'], ['L', 'Baja (7 %)'], ['M', 'Media (15 %)'], ['Q', 'Alta (25 %)'], ['H', 'Máxima (30 %)']];
+export const PUNTOS = ['square', 'rounded', 'extra-rounded', 'dot', 'classy', 'classy-rounded', 'vertical-line'];
+export const MARCOS = ['square', 'extra-rounded', 'dot'];
+export const NIVELES = ['', 'L', 'M', 'Q', 'H'];
 
 export const INICIAL = {
   puntos: 'square', marco: 'square', nivel: '',
@@ -15,23 +15,45 @@ export const INICIAL = {
 };
 
 export const LISTOS = {
-  Clásico: {},
-  Terracota: { puntos: 'rounded', marco: 'extra-rounded', color: '#8f3f27', fondo: '#fdf8f4' },
-  Océano: { puntos: 'extra-rounded', marco: 'extra-rounded', color: '#0b3c6f', degradado: '1', color2: '#0b7a75' },
-  Bosque: { puntos: 'classy-rounded', marco: 'extra-rounded', color: '#1d4d2b', fondo: '#f4faf3' },
-  Uva: { puntos: 'dot', marco: 'dot', color: '#4a1d7a', degradado: '1', color2: '#a3195b' },
+  clasico: {},
+  terracota: { puntos: 'rounded', marco: 'extra-rounded', color: '#8f3f27', fondo: '#fdf8f4' },
+  oceano: { puntos: 'extra-rounded', marco: 'extra-rounded', color: '#0b3c6f', degradado: '1', color2: '#0b7a75' },
+  bosque: { puntos: 'classy-rounded', marco: 'extra-rounded', color: '#1d4d2b', fondo: '#f4faf3' },
+  uva: { puntos: 'dot', marco: 'dot', color: '#4a1d7a', degradado: '1', color2: '#a3195b' },
 };
 
 const esColor = (v) => /^#[\da-f]{6}$/i.test(v ?? '');
 const OPCIONES = { puntos: PUNTOS, marco: MARCOS, nivel: NIVELES, unidad: UNIDADES };
 
-/** Se queda solo con valores válidos (el enlace compartido lo pudo escribir cualquiera). */
-export function sanear(datos) {
+// Nombres públicos en inglés: [parámetro, clave interna, casilla que se enciende con él]
+export const EN_INGLES = [
+  ['dots', 'puntos'], ['corners', 'marco'], ['correction', 'nivel'], ['background', 'fondo'],
+  ['gradient_color', 'color2', 'degradado'], ['corner_color', 'colorEsquinas', 'esquinas'],
+  ['logo_size', 'logo'], ['size', 'medida'], ['unit', 'unidad'],
+];
+
+/** Nombres en inglés de LISTOS. */
+export const LISTOS_EN = { classic: 'clasico', terracotta: 'terracota', ocean: 'oceano', forest: 'bosque', grape: 'uva' };
+
+function enEspanol(datos) {
+  const d = { ...datos };
+  for (const [en, es, casilla] of EN_INGLES) {
+    if (d[en] === undefined) continue;
+    d[es] ??= d[en];
+    if (casilla) d[casilla] ??= '1';
+  }
+  if (d.background === 'transparent') d.transparente ??= '1';
+  return Object.hasOwn(LISTOS_EN, d.style ?? '') ? { ...LISTOS[LISTOS_EN[d.style]], ...d } : d;
+}
+
+/** Se queda solo con valores válidos (el enlace compartido lo pudo escribir cualquiera). Acepta los nombres en español y en inglés. */
+export function sanear(leidos) {
+  const datos = enEspanol(leidos);
   const e = { ...INICIAL };
   for (const k of Object.keys(INICIAL)) {
     const v = datos[k];
     if (v === undefined) continue;
-    if (OPCIONES[k]) { if (OPCIONES[k].some(([o]) => o === v)) e[k] = v; }
+    if (OPCIONES[k]) { if (OPCIONES[k].includes(v)) e[k] = v; }
     else if (INICIAL[k].startsWith('#')) { if (esColor(v)) e[k] = v.toLowerCase(); }
     else if (k === 'logo') { if (+v >= 15 && +v <= 35) e[k] = String(+v); }
     else if (k === 'medida') { if (+v > 0) e[k] = String(+v); }
@@ -57,10 +79,10 @@ export function revisarColores(e) {
   const fondo = e.transparente ? '#ffffff' : e.fondo;
   const tintas = [e.color, ...(e.degradado ? [e.color2] : []), ...(e.esquinas ? [e.colorEsquinas] : [])];
   const menor = Math.min(...tintas.map((t) => contraste(t, fondo)));
-  if (menor < 3) return { grave: true, texto: 'Los colores se parecen demasiado: muchos celulares no podrán leerlo. Usa un color más oscuro o un fondo más claro.' };
-  if (tintas.some((t) => luminancia(t) > luminancia(fondo))) return { grave: true, texto: 'El código es más claro que el fondo: algunos lectores no lo reconocen. Es más seguro oscuro sobre claro.' };
-  if (menor < 4.5) return { grave: false, texto: 'El contraste es justo: podría fallar con poca luz o impreso.' };
-  if (e.transparente) return { grave: false, texto: 'Sin fondo, colócalo siempre sobre una superficie clara y lisa.' };
+  if (menor < 3) return { grave: true, clave: 'k_parecidos' };
+  if (tintas.some((t) => luminancia(t) > luminancia(fondo))) return { grave: true, clave: 'k_invertido' };
+  if (menor < 4.5) return { grave: false, clave: 'k_justo' };
+  if (e.transparente) return { grave: false, clave: 'k_sin_fondo' };
   return null;
 }
 

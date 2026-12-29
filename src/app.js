@@ -1,7 +1,8 @@
+import './comun.js';
 import { QRCodeStyling } from '@liquid-js/qr-code-styling';
 import { TIPOS, leerEnlace, escribirEnlace } from './contenido.js';
 import { PUNTOS, MARCOS, NIVELES, LISTOS, INICIAL, sanear, cambios, revisarColores, opciones } from './estilo.js';
-import { UNIDADES, medir, convertir, explicar, pngConMedida } from './medidas.js';
+import { UNIDADES, medir, convertir, explicar, pngConMedida, svgConMedida } from './medidas.js';
 
 const $ = (id) => document.getElementById(id);
 const crea = (etiqueta, props = {}, ...hijos) => {
@@ -9,6 +10,18 @@ const crea = (etiqueta, props = {}, ...hijos) => {
   n.append(...hijos);
   return n;
 };
+
+// Los textos de la página, en su idioma (los pone scripts/genera.mjs desde src/idiomas/)
+const IDIOMA = document.documentElement.lang;
+const TEXTOS = JSON.parse($('textos').textContent);
+const di = (clave, datos = {}) => TEXTOS[clave].replace(/\{(\w+)\}/g, (_, d) => datos[d]);
+const REGION = IDIOMA === 'es' ? 'es-MX' : IDIOMA;
+const NOMBRE_UNIDAD = { mm: 'millimeter', cm: 'centimeter', m: 'meter' };
+const mide = (n, unidad) => {
+  const cifras = { maximumFractionDigits: 1, numberingSystem: 'latn' };
+  return NOMBRE_UNIDAD[unidad] ? n.toLocaleString(REGION, { ...cifras, style: 'unit', unit: NOMBRE_UNIDAD[unidad] }) : `${n} ${unidad}`;
+};
+const LADA = IDIOMA === 'es' ? { lada: '52' } : {}; // 10 dígitos sin lada: México, solo en la página en español
 
 const EJEMPLO = 'https://qr.fernandodilland.com';
 let tipo = 'url';
@@ -20,11 +33,11 @@ const escrito = {}; // lo capturado en cada tipo, para no perderlo al cambiar
 
 /* Formulario del contenido */
 
-function campo({ id, etiqueta, tipo: t = 'text', ejemplo = '', opciones: lista, necesario, ayuda }) {
+function campo({ id, rotulo = `c_${id}`, tipo: t = 'text', ejemplo = '', opciones: lista, necesario, ayuda }) {
   const valor = escrito[tipo]?.[id] ?? '';
   let control;
   if (lista) {
-    control = crea('select', {}, ...lista.map(([v, texto]) => crea('option', { value: v, textContent: texto })));
+    control = crea('select', {}, ...lista.map(([v, texto]) => crea('option', { value: v, textContent: TEXTOS[texto] ?? texto })));
     if (valor) control.value = valor;
   } else if (t === 'textarea') {
     control = crea('textarea', { rows: 3, placeholder: ejemplo, value: valor });
@@ -38,12 +51,15 @@ function campo({ id, etiqueta, tipo: t = 'text', ejemplo = '', opciones: lista, 
   control.id = `c-${id}`;
   control.name = id;
   if (['url', 'email'].includes(t) || id === 'red' || id === 'clave') Object.assign(control, { autocapitalize: 'none', spellcheck: false });
+  // En árabe, hebreo, persa y urdu, estos datos se siguen escribiendo de izquierda a derecha
+  if (['url', 'email', 'tel'].includes(t) || id === 'clave') control.dir = 'ltr';
+  else if (['text', 'textarea'].includes(t) && !lista) control.dir = 'auto';
   if (necesario) control.required = true;
-  const rotulo = crea('label', { htmlFor: control.id, textContent: etiqueta });
-  if (t === 'checkbox') return crea('div', { className: 'casilla' }, control, rotulo);
-  const caja = crea('div', { className: 'campo' }, rotulo, control);
+  const nombre = crea('label', { htmlFor: control.id, textContent: di(rotulo) });
+  if (t === 'checkbox') return crea('div', { className: 'casilla' }, control, nombre);
+  const caja = crea('div', { className: 'campo' }, nombre, control);
   if (ayuda) {
-    caja.append(crea('p', { className: 'ayuda', id: `a-${id}`, textContent: ayuda }));
+    caja.append(crea('p', { className: 'ayuda', id: `a-${id}`, textContent: di(ayuda) }));
     control.setAttribute('aria-describedby', `a-${id}`);
   }
   return caja;
@@ -52,7 +68,7 @@ function campo({ id, etiqueta, tipo: t = 'text', ejemplo = '', opciones: lista, 
 function pintaTipo() {
   for (const b of $('tipos').children) b.setAttribute('aria-pressed', b.value === tipo);
   $('campos').replaceChildren(...TIPOS[tipo].campos.map(campo));
-  $('aviso-tipo').textContent = TIPOS[tipo].aviso ?? '';
+  $('aviso-tipo').textContent = TIPOS[tipo].aviso ? di(TIPOS[tipo].aviso) : '';
 }
 
 const valores = () => Object.fromEntries(TIPOS[tipo].campos.map(({ id }) => {
@@ -91,9 +107,10 @@ async function seLee(svg, texto) {
   return false;
 }
 
-function estado(clase, texto) {
+function estado(clase, clave) {
   $('estado').className = `estado ${clase}`;
-  $('estado').textContent = texto;
+  $('estado').dataset.clave = clave;
+  $('estado').textContent = di(clave);
 }
 
 let vuelta = 0;
@@ -102,9 +119,9 @@ async function actualiza() {
   const v = valores();
   escrito[tipo] = v;
   const problema = TIPOS[tipo].revisar?.(v);
-  const texto = problema ? '' : TIPOS[tipo].armar(v);
+  const texto = problema ? '' : TIPOS[tipo].armar(v, LADA);
   const colores = revisarColores(estilo);
-  $('aviso-color').textContent = colores?.texto ?? '';
+  $('aviso-color').textContent = colores ? di(colores.clave) : '';
   $('aviso-color').classList.toggle('grave', !!colores?.grave);
 
   let svg;
@@ -115,7 +132,7 @@ async function actualiza() {
     actual = null;
     habilita(false);
     $('vista').classList.add('ejemplo');
-    return estado('mal', 'Es demasiado contenido para un código QR. Acórtalo o baja la corrección de errores.');
+    return estado('mal', 'e_largo');
   }
   const lienzo = await dibuja(svg, 720);
   if (mia !== vuelta) return; // ya hay un cambio más nuevo
@@ -125,17 +142,17 @@ async function actualiza() {
   $('vista').getContext('2d').drawImage(lienzo, 0, 0);
   $('vista').classList.toggle('ejemplo', !texto);
   $('marco').classList.toggle('sin-fondo', !!estilo.transparente);
-  $('vista').setAttribute('aria-label', texto ? `Código QR de tipo ${TIPOS[tipo].nombre}` : 'Código QR de ejemplo');
+  $('vista').setAttribute('aria-label', texto ? `${di('alt')}: ${di(`tipo_${tipo}`)}` : di('alt'));
   actual = texto ? { svg, texto } : null;
   habilita(!!texto);
-  if (!texto) return estado('', problema || 'Este es un ejemplo. Llena los datos para hacer el tuyo.');
+  if (!texto) return estado('', problema || 'e_ejemplo');
 
-  estado('', 'Comprobando que se pueda leer…');
+  estado('', 'e_comprobando');
   const bien = await seLee(svg, texto);
   if (mia !== vuelta) return;
-  if (!bien) estado('mal', 'No logramos leerlo. Prueba con más contraste, un logo más chico u otro estilo de puntos.');
-  else if (colores?.grave) estado('mal', 'Aquí sí se leyó, pero con estos colores puede fallar en otros celulares.');
-  else estado('bien', 'Comprobado: se lee bien.');
+  if (!bien) estado('mal', 'e_mal');
+  else if (colores?.grave) estado('mal', 'e_dudoso');
+  else estado('bien', 'e_bien');
 }
 
 let espera;
@@ -149,8 +166,8 @@ function habilita(si) {
 }
 
 function pintaMedida() {
-  const { grave, texto } = explicar(medir(estilo.medida, estilo.unidad), cuadros);
-  $('medida-info').textContent = texto;
+  const { grave, avisos } = explicar(medir(estilo.medida, estilo.unidad), cuadros, mide);
+  $('medida-info').textContent = avisos.map((a) => di(...a)).join(' ');
   $('medida-info').classList.toggle('grave', grave);
   habilita(hayCodigo);
 }
@@ -171,8 +188,8 @@ function pintaEstilo() {
   pintaMedida();
 }
 
-for (const [id, lista] of [['puntos', PUNTOS], ['marco', MARCOS], ['nivel', NIVELES], ['unidad', UNIDADES]]) {
-  $(`e-${id}`).append(...lista.map(([v, t]) => crea('option', { value: v, textContent: t })));
+for (const [id, lista, prefijo] of [['puntos', PUNTOS, 'p_'], ['marco', MARCOS, 'q_'], ['nivel', NIVELES, 'n_'], ['unidad', UNIDADES, 'u_']]) {
+  $(`e-${id}`).append(...lista.map((v) => crea('option', { value: v, textContent: di(prefijo + v) })));
 }
 for (const c of controles()) {
   c.addEventListener('input', () => {
@@ -183,7 +200,7 @@ for (const c of controles()) {
   });
 }
 for (const [nombre, receta] of Object.entries(LISTOS)) {
-  const boton = crea('button', { type: 'button', textContent: nombre });
+  const boton = crea('button', { type: 'button', textContent: di(`l_${nombre}`) });
   const muestra = crea('span', { className: 'muestra' });
   const { color, color2, degradado } = { ...INICIAL, ...receta };
   muestra.style.background = degradado ? `linear-gradient(135deg, ${color}, ${color2})` : color;
@@ -198,6 +215,13 @@ for (const [nombre, receta] of Object.entries(LISTOS)) {
 
 /* Logo: se convierte a PNG aquí mismo, sin subirlo a ningún lado */
 
+function muestraLogo(imagen) {
+  logo = imagen;
+  $('logo-error').textContent = '';
+  $('logo-opciones').hidden = false;
+  $('logo-mini').src = logo;
+}
+
 async function ponLogo(archivo) {
   const url = URL.createObjectURL(archivo);
   try {
@@ -208,12 +232,9 @@ async function ponLogo(archivo) {
     const escala = Math.min(1, 512 / Math.max(w, h));
     const lienzo = crea('canvas', { width: Math.max(1, Math.round(w * escala)), height: Math.max(1, Math.round(h * escala)) });
     lienzo.getContext('2d').drawImage(img, 0, 0, lienzo.width, lienzo.height);
-    logo = lienzo.toDataURL('image/png');
-    $('logo-error').textContent = '';
-    $('logo-opciones').hidden = false;
-    $('logo-mini').src = logo;
+    muestraLogo(lienzo.toDataURL('image/png'));
   } catch {
-    $('logo-error').textContent = 'No se pudo abrir esa imagen. Usa PNG, JPG, WebP o SVG.';
+    $('logo-error').textContent = di('logo_error');
   } finally {
     URL.revokeObjectURL(url);
     pronto();
@@ -231,8 +252,8 @@ $('logo-quitar').addEventListener('click', () => {
 /* Descargar, copiar y compartir */
 
 let borraMensaje;
-function avisa(texto) {
-  $('mensaje').textContent = texto;
+function avisa(clave) {
+  $('mensaje').textContent = di(clave);
   clearTimeout(borraMensaje);
   borraMensaje = setTimeout(() => { $('mensaje').textContent = ''; }, 4000);
 }
@@ -245,7 +266,7 @@ const png = async () => {
 
 function guarda(blob, extension) {
   const url = URL.createObjectURL(blob);
-  const a = crea('a', { href: url, download: `qr-${TIPOS[tipo].nombre.toLowerCase()}-${estilo.medida}${estilo.unidad}.${extension}` });
+  const a = crea('a', { href: url, download: `qr-${tipo}-${estilo.medida}${estilo.unidad}.${extension}` });
   document.body.append(a);
   a.click();
   a.remove();
@@ -254,31 +275,31 @@ function guarda(blob, extension) {
 $('bajar-png').addEventListener('click', async () => guarda(await png(), 'png'));
 $('bajar-svg').addEventListener('click', () => {
   const lado = medir(estilo.medida, estilo.unidad).svg;
-  guarda(new Blob([actual.svg.replace(/<svg([^>]*?)>/, (todo, a) => `<svg${a.replace(/\s(width|height)="[^"]*"/g, '')} width="${lado}" height="${lado}">`)], { type: 'image/svg+xml' }), 'svg');
+  guarda(new Blob([svgConMedida(actual.svg, lado)], { type: 'image/svg+xml' }), 'svg');
 });
 $('copiar').addEventListener('click', async () => {
   try {
     // Safari exige recibir la promesa en el mismo clic
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': png() })]);
-    avisa('Imagen copiada.');
+    avisa('imagen_copiada');
   } catch {
-    avisa('Este navegador no permite copiar imágenes. Usa Descargar PNG.');
+    avisa('no_copia');
   }
 });
 $('compartir').addEventListener('click', async () => {
   const url = location.origin + location.pathname + escribirEnlace(tipo, escrito[tipo], cambios(estilo));
   try {
     await navigator.clipboard.writeText(url);
-    avisa(`Enlace copiado${logo ? ', sin el logo' : ''}. ${tipo === 'wifi' ? 'Incluye la contraseña: compártelo con cuidado.' : 'Incluye lo que escribiste.'}`);
+    avisa(tipo === 'wifi' && escrito.wifi.clave ? 'enlace_wifi' : logo ? 'enlace_sin_logo' : 'enlace_copiado');
   } catch {
-    avisa('Este navegador no permitió copiar el enlace.');
+    avisa('no_copia');
   }
 });
 
 /* Arranque */
 
-$('tipos').append(...Object.entries(TIPOS).map(([id, { nombre }]) => {
-  const b = crea('button', { type: 'button', value: id, textContent: nombre });
+$('tipos').append(...Object.keys(TIPOS).map((id) => {
+  const b = crea('button', { type: 'button', value: id, textContent: di(`tipo_${id}`) });
   b.addEventListener('click', () => {
     escrito[tipo] = valores();
     tipo = id;
@@ -296,10 +317,30 @@ function abreEnlace() {
   estilo = sanear(leido.datos);
 }
 
+/* Cambio de idioma: lo escrito pasa a la otra página por sessionStorage y se borra al leerlo */
+
+const GUARDADO = 'cambio-de-idioma';
+document.querySelector('.idiomas').addEventListener('click', (e) => {
+  if (!e.target.closest('a')) return;
+  escrito[tipo] = valores();
+  try { sessionStorage.setItem(GUARDADO, JSON.stringify({ tipo, escrito, estilo, logo })); } catch { /* no cabe o no se permite: se empieza de nuevo */ }
+});
+function recupera() {
+  try {
+    const g = JSON.parse(sessionStorage.getItem(GUARDADO));
+    sessionStorage.removeItem(GUARDADO);
+    if (!g || !Object.hasOwn(TIPOS, g.tipo)) return false;
+    tipo = g.tipo;
+    Object.assign(escrito, g.escrito);
+    estilo = sanear(g.estilo);
+    if (g.logo) muestraLogo(g.logo);
+    return true;
+  } catch { return false; }
+}
 $('campos').addEventListener('input', pronto);
 $('formulario').addEventListener('submit', (e) => e.preventDefault());
 addEventListener('hashchange', () => { abreEnlace(); pintaTipo(); pintaEstilo(); pronto(); });
-abreEnlace();
+if (!recupera()) abreEnlace();
 pintaTipo();
 pintaEstilo();
 habilita(false);

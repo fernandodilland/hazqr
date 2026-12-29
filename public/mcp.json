@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "hazqr": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "https://qr.fernandodilland.com/mcp.tgz"
+      ]
+    }
+  }
+}

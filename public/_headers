@@ -9,3 +9,20 @@
 
 /fuentes/*
   Cache-Control: public, max-age=604800
+
+/banderas/*
+  Cache-Control: public, max-age=604800
+
+/api/v1/*
+  Access-Control-Allow-Origin: *
+
+/mcp.tgz
+  Access-Control-Allow-Origin: *
+
+/*.md
+  Content-Type: text/markdown; charset=utf-8
+  Access-Control-Allow-Origin: *
+
+/*.txt
+  Content-Type: text/plain; charset=utf-8
+  Access-Control-Allow-Origin: *

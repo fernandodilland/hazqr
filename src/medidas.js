@@ -1,6 +1,6 @@
 // Medida del código. Siempre es cuadrado: basta un lado, que incluye el margen blanco.
 
-export const UNIDADES = [['px', 'píxeles'], ['mm', 'milímetros'], ['cm', 'centímetros'], ['m', 'metros'], ['in', 'pulgadas']];
+export const UNIDADES = ['px', 'mm', 'cm', 'm', 'in'];
 const EN_MM = { mm: 1, cm: 10, m: 1000, in: 25.4 };
 const PPP = 300; // puntos por pulgada: lo habitual en imprenta
 export const PX_MAXIMO = 4096; // más grande, Safari en iPhone no lo dibuja
@@ -8,21 +8,20 @@ const PX_MINIMO = 64;
 const MM_MINIMO = 5;
 const MM_MAXIMO = 10000;
 
-const numero = (n) => n.toLocaleString('es-MX', { maximumFractionDigits: n < 10 ? 2 : 1 });
 const redondo = (n) => String(+n.toFixed(n < 10 ? 2 : 1));
 
-/** Lo que mide el archivo, o { error } si la medida no sirve. `mm` solo existe en unidades físicas. */
+/** Lo que mide el archivo, o { error, limite } si la medida no sirve (la clave del aviso y [cantidad, unidad]). `mm` solo existe en unidades físicas. */
 export function medir(valor, unidad) {
   const n = Number(valor);
-  if (!(n > 0)) return { error: 'Escribe una medida mayor que cero.' };
+  if (!(n > 0)) return { error: 'm_cero' };
   if (unidad === 'px') {
-    if (n < PX_MINIMO) return { error: `El mínimo es ${PX_MINIMO} px.` };
-    if (n > PX_MAXIMO) return { error: `El máximo es ${PX_MAXIMO} px. Para algo más grande, elige cm o m y descarga el SVG.` };
+    if (n < PX_MINIMO) return { error: 'm_minimo', limite: [PX_MINIMO, 'px'] };
+    if (n > PX_MAXIMO) return { error: 'm_maximo_px', limite: [PX_MAXIMO, 'px'] };
     return { px: Math.round(n), svg: String(Math.round(n)) };
   }
   const mm = n * EN_MM[unidad];
-  if (mm < MM_MINIMO) return { error: 'El mínimo es 5 mm.' };
-  if (mm > MM_MAXIMO) return { error: 'El máximo es 10 m.' };
+  if (mm < MM_MINIMO) return { error: 'm_minimo', limite: [MM_MINIMO, 'mm'] };
+  if (mm > MM_MAXIMO) return { error: 'm_maximo', limite: [MM_MAXIMO / 1000, 'm'] };
   const px = Math.min(PX_MAXIMO, Math.max(PX_MINIMO, Math.round((mm / 25.4) * PPP)));
   // SVG no tiene metros
   return { mm, px, ppp: Math.round(px / (mm / 25.4)), svg: unidad === 'm' ? `${+(mm / 10).toFixed(4)}cm` : `${n}${unidad}` };
@@ -37,21 +36,17 @@ export function convertir(valor, de, a) {
   return a === 'm' ? String(+(mm / 1000).toFixed(3)) : redondo(mm / EN_MM[a]);
 }
 
-/** Explica la medida. `cuadros` es cuántos cuadritos tiene el código por lado, con todo y margen. */
-export function explicar(m, cuadros) {
-  if (m.error) return { grave: true, texto: m.error };
-  if (!m.mm) {
-    return m.px / cuadros < 3
-      ? { grave: true, texto: 'Es muy chico para tanto contenido: podría no leerse. Usa más píxeles.' }
-      : { grave: false, texto: `Imagen de ${m.px} × ${m.px} px, con el margen blanco incluido.` };
-  }
-  if (m.mm / cuadros < 0.4) return { grave: true, texto: 'Es muy chico para tanto contenido: impreso podría no leerse. Usa una medida mayor.' };
+/** Avisos de la medida: { grave, avisos: [[clave, datos], …] }. `cuadros` es cuántos cuadritos tiene el código por lado, con todo y margen.
+ *  `mide(cantidad, unidad)` escribe una medida como se acostumbra en el idioma de la página. */
+export function explicar(m, cuadros, mide) {
+  if (m.error) return { grave: true, avisos: [[m.error, m.limite && { n: mide(...m.limite) }]] };
+  // Mínimo por cuadrito: 3 px en pantalla, 0.4 mm impreso
+  if (m.mm ? m.mm / cuadros < 0.4 : m.px / cuadros < 3) return { grave: true, avisos: [['m_chico']] };
+  if (!m.mm) return { grave: false, avisos: [['m_px', { n: m.px }]] };
   // Regla práctica: se lee hasta a unas 10 veces su ancho, sin contar el margen
   const alcance = (m.mm * (cuadros - 8)) / cuadros;
-  const lejos = alcance >= 100 ? `${numero(Math.round(alcance / 10) / 10)} m` : `${Math.round(alcance)} cm`;
-  const partes = [`Margen blanco incluido. Se lee hasta a unos ${lejos}.`];
-  partes.push(m.ppp < 150 ? 'A esta medida el PNG se verá borroso: para imprimir usa el SVG.' : `PNG de ${m.px} px a ${m.ppp} ppp.`);
-  return { grave: false, texto: partes.join(' ') };
+  const distancia = alcance >= 100 ? mide(Math.round(alcance / 10) / 10, 'm') : mide(Math.round(alcance), 'cm');
+  return { grave: false, avisos: [['m_alcance', { distancia }], m.ppp < 150 ? ['m_borroso'] : ['m_png', { px: m.px, ppp: m.ppp }]] };
 }
 
 const TABLA = Uint32Array.from({ length: 256 }, (_, n) => {
@@ -85,3 +80,7 @@ export function pngConMedida(bytes, { mm, px }) {
   partes.reduce((i, p) => (salida.set(p, i), i + p.length), 0);
   return salida;
 }
+
+/** El mismo SVG, con el lado que se le pida. */
+export const svgConMedida = (svg, lado) =>
+  svg.replace(/<svg([^>]*?)>/, (_, a) => `<svg${a.replace(/\s(width|height)="[^"]*"/g, '')} width="${lado}" height="${lado}">`);
