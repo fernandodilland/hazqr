@@ -242,7 +242,7 @@ for (let i = 0; i < 6; i++) test(`idiomas ${i + 1} de 6: sin errores, sin desbor
     const t = JSON.parse(await readFile(join(import.meta.dirname, `../src/idiomas/${c}.json`), 'utf8'));
     assert.deepEqual(await p.evaluate(() => [document.documentElement.lang, document.documentElement.dir, document.querySelector('.idiomas [aria-current]').lang, document.title]), [c, IDIOMAS[c].rtl ? 'rtl' : '', c, t.titulo]);
     const sale = () => p.evaluate(() => {
-      const anchos = [...document.querySelectorAll('button, select, label, h1, h2, h3, legend, .estado, .ayuda, .idiomas summary, dt, dd')].filter((e) => e.offsetParent && !e.closest('.oculto'));
+      const anchos = [...document.querySelectorAll('button, select, label, h1, h2, h3, legend, .estado, .ayuda, .idiomas summary, .boton, footer a, dt, dd')].filter((e) => e.offsetParent && !e.closest('.oculto'));
       return [document.documentElement.scrollWidth > innerWidth ? 'página' : '', ...anchos.filter((e) => { const r = e.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1 || (e.matches('button') && e.scrollWidth > e.clientWidth + 1); }).map((e) => e.id || e.textContent.slice(0, 30))].filter(Boolean);
     });
     await pinta(p, { 'e-degradado': true, 'e-esquinas': true, 'e-transparente': true, 'e-unidad': 'cm', 'e-medida': '5' });
@@ -338,6 +338,20 @@ test('pie para IA: copia la página, el prompt y el MCP sin pedir nada', { timeo
   }
   assert.deepEqual(p.fallas, []);
   await p.context().close();
+});
+
+test('la API se encuentra arriba y en el pie, y cada enlace llega a su sección', { timeout: 60000 }, async () => {
+  for (const [desde, va] of [['/', '/api/'], ['/ar/', '/en/api/'], ['/en/', '/en/api/']]) {
+    const p = await abre();
+    await p.goto(origen + desde);
+    const enlaces = await p.$$eval('.boton, .pie-api a', (a) => a.map((e) => e.getAttribute('href')));
+    assert.deepEqual(enlaces, [va, `${va}#link`, `${va}#javascript`, `${va}#mcp`, '/api/v1/schema.json']);
+    await p.click('.boton');
+    await p.waitForURL(`**${va}`);
+    for (const e of enlaces.slice(1, 4)) assert.equal(await p.locator(`h2${e.slice(va.length)}`).count(), 1, e);
+    assert.deepEqual(p.fallas, []);
+    await p.context().close();
+  }
 });
 
 test('los enlaces en inglés de llms.txt abren el diseño', { timeout: 60000 }, async () => {

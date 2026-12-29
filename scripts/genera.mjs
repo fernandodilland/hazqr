@@ -6,7 +6,7 @@ import { gzipSync } from 'node:zlib';
 import { build } from 'esbuild';
 import { IDIOMAS, ruta } from '../src/idiomas.js';
 import { schema } from '../src/api.js';
-import { SITIO, MCP_CONFIG, POR_NOMBRE, alternas, cabeza, copia, escapa, pagina, paginaMd, pie, selector } from './pagina.mjs';
+import { SITIO, MCP_CONFIG, POR_NOMBRE, alternas, cabeza, copia, escapa, pagina, paginaMd, pie, rutaApi, selector } from './pagina.mjs';
 import { API, LLMS } from './textos-api.mjs';
 
 const RAIZ = join(import.meta.dirname, '..');
@@ -49,7 +49,15 @@ export function aHtml(md) {
   }).join('\n');
 }
 
-const rutaApi = (idioma) => (idioma === 'es' ? '/api/' : '/en/api/');
+// Anclas de las secciones, iguales en los dos idiomas y en el orden del texto (el pie enlaza a las tres primeras)
+const ANCLAS = ['link', 'javascript', 'mcp', 'types', 'look', 'limits', 'license'];
+function conAnclas(html) {
+  let n = 0;
+  const salida = html.replace(/<h2>/g, () => `<h2 id="${ANCLAS[n++]}">`);
+  if (n !== ANCLAS.length) throw new Error(`La API tiene ${n} secciones y hay ${ANCLAS.length} anclas`);
+  return salida;
+}
+
 function paginaApi(idioma, t) {
   const { titulo, descripcion, md } = API[idioma];
   const [, h1, lema, resto] = md.match(/^# (.+)\n\n> (.+)\n\n([\s\S]+)$/);
@@ -65,7 +73,7 @@ function paginaApi(idioma, t) {
     ${selector(t, idioma, rutaApi, POR_NOMBRE.filter(([c]) => API[c]))}
   </header>
   <main class="texto">
-${aHtml(resto)}
+${conAnclas(aHtml(resto))}
   </main>
   ${pie(t, idioma, `${donde}index.md`)}
   ${copia(md)}

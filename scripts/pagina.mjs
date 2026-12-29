@@ -4,6 +4,8 @@ import { IDIOMAS, ruta } from '../src/idiomas.js';
 
 export const SITIO = 'https://qr.fernandodilland.com';
 export const escapa = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+/** La documentación de la API está en español e inglés. */
+export const rutaApi = (idioma) => (idioma === 'es' ? '/api/' : '/en/api/');
 /** Datos dentro de <script>: no se ejecutan, y ningún texto puede cerrar la etiqueta. */
 const enScript = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
 
@@ -37,8 +39,15 @@ export function pie(t, idioma, md) {
     ['Perplexity', `https://www.perplexity.ai/search?q=${q}`],
   ];
   return `<footer>
-    <p>${escapa(t.hecho_por).replace('{nombre}', '<a href="https://fernandodilland.com">Fernando Dilland</a>')} · <a href="https://github.com/fernandodilland/hazqr">${escapa(t.codigo_abierto)}</a> · <a href="${idioma === 'es' ? '/api/' : '/en/api/'}">${escapa(t.api)}</a> · <a href="/licencias.txt">${escapa(t.licencias)}</a></p>
+    <p>${escapa(t.hecho_por).replace('{nombre}', '<a href="https://fernandodilland.com">Fernando Dilland</a>')} · <a href="https://github.com/fernandodilland/hazqr">${escapa(t.codigo_abierto)}</a> · <a href="/licencias.txt">${escapa(t.licencias)}</a></p>
     <p>${escapa(t.marca)}</p>
+    <p class="pie-api">
+      <span>${escapa(t.api)}</span>
+      <a href="${rutaApi(idioma)}#link">URL</a>
+      <a href="${rutaApi(idioma)}#javascript">JavaScript</a>
+      <a href="${rutaApi(idioma)}#mcp">MCP</a>
+      <a href="/api/v1/schema.json">schema.json</a>
+    </p>
     <p class="pie-ia" data-copiado="${escapa(t.copiado)}">
       <span>${escapa(t.para_ia)}</span>
       <a href="${md}" data-copiar>${escapa(t.copiar_pagina)}</a>
@@ -103,7 +112,10 @@ export function pagina(idioma, t, md) {
       <p>${x.lema}</p>
       <noscript><p class="nota grave">${x.sin_js}</p></noscript>
     </div>
+    <div class="arriba">
+    <a class="boton" href="${rutaApi(idioma)}" title="${x.api}">API</a>
     ${selector(t, idioma)}
+    </div>
   </header>
 
   <main>
@@ -208,7 +220,7 @@ ${[1, 2, 3, 4].map((n) => `### ${t[`p${n}`]}\n\n${t[`r${n}`]}`).join('\n\n')}
 
 ## ${t.api}
 
-${SITIO}${idioma === 'es' ? '/api/' : '/en/api/'}
+${SITIO}${rutaApi(idioma)}
 
 ## ${t.para_ia}
 

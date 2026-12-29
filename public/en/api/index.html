@@ -48,11 +48,11 @@
   </header>
   <main class="texto">
 <p>There are three ways to use it: with a link, from JavaScript or from an AI assistant. All three use the same names.</p>
-<h2>With a link</h2>
+<h2 id="link">With a link</h2>
 <p>It opens the site with the design already made, ready to download as PNG or SVG. After <code>#</code> comes the type and then each field, separated by <code>&amp;</code>. Encode spaces and symbols as in any web address (<code>%20</code> is a space).</p>
 <pre tabindex="0"><code>https://qr.fernandodilland.com/en/#wifi&amp;ssid=Cafe&amp;password=hello1234&amp;style=ocean</code></pre>
 <p>To open it in another language, replace <code>/en/</code> with its code, such as <code>/fr/</code> or <code>/pt-br/</code>; Spanish is <code>/</code>. What comes after <code>#</code> is not sent to the server, but anyone who has the link can read it, including a Wi-Fi password.</p>
-<h2>From JavaScript</h2>
+<h2 id="javascript">From JavaScript</h2>
 <p>On a web page, import the module:</p>
 <pre tabindex="0"><code>import { svg, png, link } from 'https://qr.fernandodilland.com/api/v1/hazqr.js';
 
@@ -73,7 +73,7 @@ await writeFile('qr.svg', await svg({ url: 'https://example.com', dots: 'rounded
 <li><code>warnings(options)</code>: a notice when the colors would make it hard to read.</li>
 </ul>
 <p>If something is missing or misspelled, they throw an error that says what to fix.</p>
-<h2>From an AI assistant</h2>
+<h2 id="mcp">From an AI assistant</h2>
 <p>It is an MCP server that works offline once installed. It needs Node 18 or newer. Add this to your assistant's settings:</p>
 <pre tabindex="0"><code>{
   &quot;mcpServers&quot;: {
@@ -87,7 +87,7 @@ await writeFile('qr.svg', await svg({ url: 'https://example.com', dots: 'rounded
   }
 }</code></pre>
 <p>It has two tools: <code>create_qr</code> saves the code as SVG and <code>qr_link</code> gives the link that opens it on the site.</p>
-<h2>Types of content</h2>
+<h2 id="types">Types of content</h2>
 <p><code>type</code> says what the code carries. If it is left out, it is <code>url</code>.</p>
 <div class="desliza" tabindex="0"><table>
 <thead><tr><th scope="col">type</th><th scope="col">Required</th><th scope="col">Optional</th></tr></thead>
@@ -109,7 +109,7 @@ await writeFile('qr.svg', await svg({ url: 'https://example.com', dots: 'rounded
 <li><code>security</code> is <code>WPA</code> (also for WPA2 and WPA3), <code>WEP</code> or <code>none</code>. <code>hidden</code> is <code>true</code> if the network is hidden.</li>
 <li><code>start</code> and <code>end</code> are in local time: <code>2027-01-05T10:00</code>.</li>
 </ul>
-<h2>Look</h2>
+<h2 id="look">Look</h2>
 <div class="desliza" tabindex="0"><table>
 <thead><tr><th scope="col">Option</th><th scope="col">Values</th><th scope="col">Notes</th></tr></thead>
 <tbody>
@@ -128,15 +128,22 @@ await writeFile('qr.svg', await svg({ url: 'https://example.com', dots: 'rounded
 </tbody>
 </table></div>
 <p>The same list, for programs: <a href="/api/v1/schema.json">schema.json</a>.</p>
-<h2>What it does not do</h2>
+<h2 id="limits">What it does not do</h2>
 <p>There is no address like <code>/qr?data=…</code> that returns the image. That would need a server that receives your data, and this site does not have one.</p>
 <p>The <code>/api/v1/</code> address will not change in a way that breaks what already works; if that is ever needed, there will be a separate <code>v2</code>.</p>
-<h2>License</h2>
+<h2 id="license">License</h2>
 <p>MIT. The code is on <a href="https://github.com/fernandodilland/hazqr">GitHub</a>.</p>
   </main>
   <footer>
-    <p>Made by <a href="https://fernandodilland.com">Fernando Dilland</a> · <a href="https://github.com/fernandodilland/hazqr">Open source on GitHub</a> · <a href="/en/api/">Free API</a> · <a href="/licencias.txt">Licenses</a></p>
+    <p>Made by <a href="https://fernandodilland.com">Fernando Dilland</a> · <a href="https://github.com/fernandodilland/hazqr">Open source on GitHub</a> · <a href="/licencias.txt">Licenses</a></p>
     <p>QR Code is a registered trademark of DENSO WAVE INCORPORATED.</p>
+    <p class="pie-api">
+      <span>Free API</span>
+      <a href="/en/api/#link">URL</a>
+      <a href="/en/api/#javascript">JavaScript</a>
+      <a href="/en/api/#mcp">MCP</a>
+      <a href="/api/v1/schema.json">schema.json</a>
+    </p>
     <p class="pie-ia" data-copiado="Copied">
       <span>For AI</span>
       <a href="/en/api/index.md" data-copiar>Copy page</a>
