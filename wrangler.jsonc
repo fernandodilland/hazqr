@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "qr-fernandodilland-com",
+  "account_id": "bb03c2ccb60585dbe1718971714cffed", // cuenta "General"
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "routes": [{ "pattern": "qr.fernandodilland.com", "custom_domain": true }],
+  // Solo archivos estáticos, sin script: lo que se publica es public/
+  "assets": {
+    "directory": "./public",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

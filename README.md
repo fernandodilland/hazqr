@@ -3,11 +3,11 @@
 [![Software License](https://img.shields.io/badge/license-MIT-brightgreen.svg)](LICENSE)
 
 ## Uso
-- Disponible en: https://hazqr.com/ (CNAME apuntado de https://hazqr.pages.dev/).
+- Disponible en: https://qr.fernandodilland.com
 
 ## Detalles técnicos
-- Dominio (hazqr.com) adquirido y administrado en [Cloudflare Registrar](https://www.cloudflare.com/products/registrar/).
-- Hospedado en [Cloudflare Pages](https://pages.cloudflare.com/).
+- El dominio original venció y ya no pertenece a este proyecto.
+- Hospedado en [Cloudflare Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/).
 - Librería JavaScript para generación del Código QR (usando canvas) [QRious](https://github.com/neocotic/qrious) Copyright (C) 2017 Alasdair Mercer, Copyright (C) 2010 Tom Zerucha [GPLv3 license](https://github.com/neocotic/qrious/blob/master/LICENSE.md).
 - No utiliza recursos externos (CDN, consumo de API's, etc), las fuentes, librerías y recursos utilizados están en el mismo repositorio.
 
